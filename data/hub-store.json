@@ -1452,7 +1452,7 @@
         ]
       },
       "bruce": {
-        "visits": 25,
+        "visits": 26,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -1465,7 +1465,8 @@
           "304309a3fed9c2ab6b982831",
           "d6e2144cf740a22240290b02",
           "7cdef5565f72f863117787c2",
-          "8cbd02c1c510045fe89c7cfa"
+          "8cbd02c1c510045fe89c7cfa",
+          "3972f483355e2aff10ba70c5"
         ]
       },
       "ruview": {
