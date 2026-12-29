@@ -28,7 +28,7 @@ export function TopBar({
   theme,
 }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-[#28e5f5]/55 bg-[#030d10]/96 shadow-[inset_0_2px_0_rgba(255,62,58,0.82)]">
+    <header className="sticky top-0 z-40 shrink-0 border-b border-[#28e5f5]/55 bg-[#030d10]/96 shadow-[inset_0_2px_0_rgba(255,62,58,0.82)]">
       <div className="mx-auto flex h-14 max-w-[1440px] items-end justify-between gap-1.5 px-2.5 pb-0 sm:h-16 sm:gap-8 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line brand wordmark */}
         <button

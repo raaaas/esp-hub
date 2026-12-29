@@ -152,11 +152,11 @@ export function SquadSelectorView({
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://espdeck.app';
 
   return (
-    <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-between gap-4 px-3 py-5 sm:px-6 lg:px-8">
+    <main className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col justify-between gap-3 px-3 py-3 sm:px-6 sm:py-4 lg:overflow-hidden lg:px-8">
       {/* Main Keystone-style Intranet Terminal Window */}
-      <div className="chamfer-lg relative flex flex-1 flex-col border border-[#28e5f5]/75 bg-[#041419]/92 shadow-[0_0_40px_rgba(40,229,245,0.09)]">
+      <div className="chamfer-lg relative flex min-h-0 flex-1 flex-col border border-[#28e5f5]/75 bg-[#041419]/92 shadow-[0_0_40px_rgba(40,229,245,0.09)]">
         {/* Top Browser Address Bar inside terminal */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#28e5f5]/45 bg-[#061f27]/95 px-4 py-2.5 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#28e5f5]/45 bg-[#061f27]/95 px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-2.5 shrink-0">
             <Cpu className="h-4 w-4 text-[#28e5f5]" aria-hidden="true" />
             <span className="font-display text-sm font-bold tracking-[0.2em] text-[#8df4ff]">
@@ -184,7 +184,7 @@ export function SquadSelectorView({
         </div>
 
         {/* Intranet Content Grid */}
-        <div className="relative grid flex-1 grid-cols-1 gap-6 overflow-hidden p-4 sm:p-6 lg:grid-cols-12">
+        <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden p-4 sm:p-6 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]">
           {/* Subtle centered geometric PCB reticle SVG */}
           <svg
             viewBox="0 0 400 400"
@@ -200,9 +200,9 @@ export function SquadSelectorView({
           {/* Left: Square Icon Tile Grid (original node-selector layout) + compact repo filters */}
           <section
             aria-label="Firmware selector roster"
-            className="relative z-10 flex flex-col gap-3.5 lg:col-span-7"
+            className="relative z-10 flex min-h-0 flex-col gap-3.5 lg:col-span-7"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
               <div className="chamfer-sm inline-flex items-center gap-2 border border-[#28e5f5]/55 bg-[#08262e] px-3.5 py-1 font-display text-xs font-semibold tracking-widest text-[#8df4ff]">
                 SUPPORTED FIRMWARE
               </div>
@@ -235,7 +235,7 @@ export function SquadSelectorView({
             </div>
 
             {/* Compact terminal search / chip / category / sort strip */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <div className="relative min-w-[160px] flex-1">
                 <Search
                   className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#66b2bd]"
@@ -345,7 +345,7 @@ export function SquadSelectorView({
             </div>
 
             {filtered.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2.5 border border-[#28e5f5]/25 bg-[#020a0d]/85 py-16 text-center">
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 border border-[#28e5f5]/25 bg-[#020a0d]/85 py-16 text-center">
                 <p className="font-display text-sm font-semibold text-[#e0fbff]">
                   No matching nodes found
                 </p>
@@ -371,8 +371,9 @@ export function SquadSelectorView({
                 </div>
               </div>
             ) : layout === 'grid' ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3">
-                {filtered.map((fw, index) => {
+              <div className="custom-scroll max-h-[65vh] min-h-0 overflow-y-auto pr-1 lg:max-h-none lg:flex-1">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3">
+                  {filtered.map((fw, index) => {
                   const isSelected = fw.id === selected.id;
                   const m = resolveRepoMetrics(fw, metricsOverrides);
                   return (
@@ -422,10 +423,11 @@ export function SquadSelectorView({
                       </div>
                     </button>
                   );
-                })}
+                  })}
+                </div>
               </div>
             ) : (
-              <div className="custom-scroll flex max-h-[460px] flex-col gap-1.5 overflow-y-auto pr-1">
+              <div className="custom-scroll flex max-h-[65vh] min-h-0 flex-col gap-1.5 overflow-y-auto pr-1 lg:max-h-none lg:flex-1">
                 {filtered.map((fw, index) => {
                   const isSelected = fw.id === selected.id;
                   const m = resolveRepoMetrics(fw, metricsOverrides);
@@ -489,7 +491,7 @@ export function SquadSelectorView({
           {/* Right: Active Firmware Node Dossier + Select & Flash CTA */}
           <section
             key={selected.id}
-            className="animate-panel-enter relative z-10 flex flex-col justify-between gap-4 border border-[#28e5f5]/45 bg-[#031217]/95 p-4 sm:p-5 lg:col-span-5"
+            className="custom-scroll animate-panel-enter relative z-10 flex min-h-0 flex-col justify-between gap-4 border border-[#28e5f5]/45 bg-[#031217]/95 p-4 sm:p-5 lg:col-span-5 lg:overflow-y-auto"
           >
             <div className="flex flex-col gap-3.5">
               {/* Visual header banner */}
@@ -688,7 +690,7 @@ export function SquadSelectorView({
       </div>
 
       {/* Bottom-right Cyberpunk keybind hints matching reference screenshot */}
-      <div className="flex flex-wrap items-center justify-end gap-5 px-1 font-mono text-xs text-[#ff9c6e]">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-5 px-1 font-mono text-xs text-[#ff9c6e]">
         <span className="inline-flex items-center gap-1.5">
           <span>Full Guide</span>
           <span className="keycap">I</span>

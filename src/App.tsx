@@ -960,7 +960,13 @@ export default function App() {
   );
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col text-[#eef2f7]">
+    <div
+      className={`relative isolate flex flex-col text-[#eef2f7] ${
+        activeView === 'select'
+          ? 'min-h-screen lg:h-screen lg:overflow-hidden'
+          : 'min-h-screen'
+      }`}
+    >
       <FirmwareBackdrop
         scene={firmware.scene}
         theme={firmware.theme}
@@ -978,7 +984,7 @@ export default function App() {
         theme={firmware.theme}
       />
 
-      <div className="relative z-10 flex flex-1 flex-col">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         {activeView === 'select' && (
           <SquadSelectorView
             catalog={fullCatalog}
