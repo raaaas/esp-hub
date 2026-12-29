@@ -502,7 +502,7 @@
         ]
       },
       "signalsweep": {
-        "visits": 3,
+        "visits": 4,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683"
@@ -541,7 +541,7 @@
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 2,
+        "visits": 3,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
@@ -553,19 +553,19 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 3,
+        "visits": 4,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 3,
+        "visits": 4,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 3,
+        "visits": 4,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
