@@ -64,6 +64,8 @@ interface StoredSubmission {
   hasReleaseBin: boolean;
   latestTag?: string;
   stars?: number;
+  forks?: number;
+  imageUrl?: string;
   license?: string;
   submitterHandle: string;
   notes: string;
@@ -74,9 +76,16 @@ interface StoredSubmission {
   dossier?: Partial<RepoDossier>;
 }
 
+interface GitHubRepoStats {
+  stars: number;
+  forks: number;
+  updatedAt?: string;
+}
+
 interface HubStore {
   repoStats: Record<string, {installs: number; votes: number}>;
   submissions: StoredSubmission[];
+  githubStats: Record<string, GitHubRepoStats>;
   analytics: AnalyticsStore;
   apiAuth: ApiAuthStore | null;
 }
@@ -177,9 +186,22 @@ function normalizeHubStore(raw: Partial<HubStore>): HubStore {
               : new Date().toISOString(),
         }
       : null;
+  const githubStats: Record<string, GitHubRepoStats> = {};
+  if (raw.githubStats && typeof raw.githubStats === 'object') {
+    for (const [key, value] of Object.entries(raw.githubStats)) {
+      if (!value || typeof value !== 'object') continue;
+      const entry = value as Partial<GitHubRepoStats>;
+      githubStats[key.toLowerCase()] = {
+        stars: Math.max(0, Number(entry.stars) || 0),
+        forks: Math.max(0, Number(entry.forks) || 0),
+        updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : undefined,
+      };
+    }
+  }
   return {
     repoStats: raw.repoStats && typeof raw.repoStats === 'object' ? raw.repoStats : {},
     submissions: Array.isArray(raw.submissions) ? raw.submissions : [...DEFAULT_SUBMISSIONS],
+    githubStats,
     analytics: normalizeAnalyticsStore(raw.analytics),
     apiAuth,
   };
@@ -197,6 +219,7 @@ function loadHubStore(): HubStore {
   return {
     repoStats: {},
     submissions: [...DEFAULT_SUBMISSIONS],
+    githubStats: {},
     analytics: createEmptyAnalyticsStore(),
     apiAuth: null,
   };
@@ -653,6 +676,7 @@ async function createApp() {
     res.json({
       repoStats: hubStore.repoStats,
       submissions: hubStore.submissions,
+      githubStats: hubStore.githubStats,
     });
   });
 

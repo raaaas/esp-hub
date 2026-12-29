@@ -99,6 +99,7 @@ export function resolveRepoMetrics(
   const ov = overrides[fw.id];
   return {
     stars: ov?.stars ?? fw.baselineStars ?? 0,
+    forks: ov?.forks ?? 0,
     installs: ov?.installs ?? fw.baselineInstalls ?? 0,
     votes: ov?.votes ?? fw.baselineVotes ?? 0,
     updatedAt: ov?.updatedAt ?? fw.lastUpdated ?? '2026-01-01',
@@ -319,7 +320,7 @@ export function repoSubmissionToFirmwareProject(sub: RepoSubmission): FirmwarePr
     repo: sub.repo,
     repoUrl: sub.repoUrl || `https://github.com/${sub.repo}`,
     homepageUrl: sub.repoUrl || `https://github.com/${sub.repo}`,
-    imageUrl: null,
+    imageUrl: sub.imageUrl ?? null,
     scene: palette.scene,
     theme: {
       accent: palette.accent,

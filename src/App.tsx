@@ -19,6 +19,7 @@ import type {
   DetectedBoardInfo,
   EspChipFamily,
   FlashHistoryItem,
+  GitHubRepoStats,
   ReleaseAsset,
   ReleaseMetadata,
   RepoCategory,
@@ -144,8 +145,9 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>(getInitialView);
   const [selectedFwId, setSelectedFwId] = useState<string>(getInitialFirmwareId);
 
-  // Hub server-backed state (repo stats & community submissions)
+  // Hub server-backed state (repo stats, GitHub stars/forks & community submissions)
   const [repoStats, setRepoStats] = useState<Record<string, {installs: number; votes: number}>>({});
+  const [githubStats, setGithubStats] = useState<Record<string, GitHubRepoStats>>({});
   const [submissions, setSubmissions] = useState<RepoSubmission[]>([]);
   const [upvotedIds, setUpvotedIds] = useState<string[]>(() => loadStringArray(UPVOTED_REPOS_KEY));
   const [votedRequestIds, setVotedRequestIds] = useState<string[]>(() =>
@@ -160,6 +162,9 @@ export default function App() {
       const data = await res.json();
       if (data.repoStats && typeof data.repoStats === 'object') {
         setRepoStats(data.repoStats);
+      }
+      if (data.githubStats && typeof data.githubStats === 'object') {
+        setGithubStats(data.githubStats);
       }
       if (Array.isArray(data.submissions)) {
         setSubmissions(data.submissions);
@@ -208,19 +213,23 @@ export default function App() {
     [fullCatalog],
   );
 
-  // Compute live merged metrics overrides (baseline + server deltas)
+  // Live metrics: stars/forks come from the daily GitHub Action sync in
+  // hub-store.json, installs/votes come from real server counters (no hardcoded numbers).
   const metricsOverrides = useMemo<Record<string, Partial<RepoHubMetrics>>>(() => {
     const out: Record<string, Partial<RepoHubMetrics>> = {};
     for (const fw of fullCatalog) {
       const serverDelta = repoStats[fw.id];
-      if (!serverDelta) continue;
+      const gh = fw.repo ? githubStats[fw.repo.toLowerCase()] : undefined;
       out[fw.id] = {
-        installs: (fw.baselineInstalls ?? 0) + (serverDelta.installs ?? 0),
-        votes: (fw.baselineVotes ?? 0) + (serverDelta.votes ?? 0),
+        stars: gh?.stars ?? fw.baselineStars ?? 0,
+        forks: gh?.forks ?? 0,
+        installs: (fw.baselineInstalls ?? 0) + (serverDelta?.installs ?? 0),
+        votes: (fw.baselineVotes ?? 0) + (serverDelta?.votes ?? 0),
+        updatedAt: gh?.updatedAt ?? fw.lastUpdated,
       };
     }
     return out;
-  }, [fullCatalog, repoStats]);
+  }, [fullCatalog, repoStats, githubStats]);
 
   const firmware = useMemo(() => findFirmware(selectedFwId), [findFirmware, selectedFwId]);
 

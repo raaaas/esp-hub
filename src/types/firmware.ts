@@ -225,12 +225,19 @@ export type HubViewMode = 'list' | 'grid';
 
 export interface RepoHubMetrics {
   stars: number;
+  forks: number;
   installs: number;
   votes: number;
   updatedAt: string;
   hasMergedBin: boolean;
   verified: boolean;
   license?: string;
+}
+
+export interface GitHubRepoStats {
+  stars: number;
+  forks: number;
+  updatedAt?: string;
 }
 
 export interface RepoSubmission {
@@ -246,6 +253,8 @@ export interface RepoSubmission {
   hasReleaseBin: boolean;
   latestTag?: string;
   stars?: number;
+  forks?: number;
+  imageUrl?: string;
   license?: string;
   submitterHandle: string;
   notes: string;

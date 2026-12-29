@@ -1,0 +1,49 @@
+name: Refresh repo stats
+
+on:
+  schedule:
+    # Every 24 hours (03:23 UTC)
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-repo-stats
+  cancel-in-progress: false
+
+jobs:
+  refresh-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fetch GitHub stars and forks
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/update-repo-stats.mjs
+
+      - name: Commit updated stats
+        run: |
+          if git diff --quiet -- data/hub-store.json; then
+            echo "No stats changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/hub-store.json
+          git commit -m "chore: refresh GitHub stars & forks"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            git rebase --abort || true
+            sleep 5
+          done
+          echo "Failed to push stats update after 3 attempts." >&2
+          exit 1

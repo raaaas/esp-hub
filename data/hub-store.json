@@ -27,13 +27,14 @@
       "defaultBaud": 921600,
       "hasReleaseBin": true,
       "latestTag": "v0.15.0",
-      "stars": 15800,
+      "stars": 19385,
       "license": "MIT",
       "submitterHandle": "@community-maker",
       "notes": "Official GitHub releases ship ready-to-flash ESP32 binaries.",
       "votes": 42,
       "status": "pending",
-      "createdAt": "2026-12-21"
+      "createdAt": "2026-12-21",
+      "forks": 4615
     },
     {
       "id": "req-openmqttgateway",
@@ -51,13 +52,14 @@
       "defaultBaud": 921600,
       "hasReleaseBin": true,
       "latestTag": "v1.8.0",
-      "stars": 3900,
+      "stars": 4147,
       "license": "GPL-3.0",
       "submitterHandle": "@rf-bridge",
       "notes": "Multi-protocol sensor gateway with strong board matrix support.",
       "votes": 27,
       "status": "pending",
-      "createdAt": "2026-12-24"
+      "createdAt": "2026-12-24",
+      "forks": 922
     },
     {
       "id": "req-esp32-nerdminer",
@@ -74,13 +76,14 @@
       "defaultBaud": 921600,
       "hasReleaseBin": true,
       "latestTag": "v1.7.0",
-      "stars": 2800,
+      "stars": 2866,
       "license": "GPL-3.0",
       "submitterHandle": "@desk-lcd",
       "notes": "Popular starter project for Cheap Yellow Display (2432S028) owners.",
       "votes": 19,
       "status": "pending",
-      "createdAt": "2026-12-26"
+      "createdAt": "2026-12-26",
+      "forks": 677
     },
     {
       "id": "req-freeeuicc-hw",
@@ -103,7 +106,8 @@
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
       "stars": 308,
-      "license": "MIT"
+      "license": "MIT",
+      "forks": 35
     },
     {
       "id": "req-macless-haystack",
@@ -127,7 +131,8 @@
       "approvedAt": "2026-12-29",
       "latestTag": "v3.1.0",
       "stars": 2410,
-      "license": "AGPL-3.0"
+      "license": "AGPL-3.0",
+      "forks": 286
     },
     {
       "id": "req-esp32c3-openhaystack",
@@ -148,7 +153,8 @@
       "status": "approved",
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
-      "stars": 98
+      "stars": 98,
+      "forks": 12
     },
     {
       "id": "req-offgrid-os",
@@ -171,7 +177,8 @@
       "approvedAt": "2026-12-29",
       "latestTag": "v0.18.2",
       "stars": 16,
-      "license": "GPL-3.0"
+      "license": "GPL-3.0",
+      "forks": 0
     },
     {
       "id": "req-wifi-penetration-tool",
@@ -193,8 +200,9 @@
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
       "latestTag": "v1.0",
-      "stars": 3238,
-      "license": "MIT"
+      "stars": 3239,
+      "license": "MIT",
+      "forks": 488
     },
     {
       "id": "req-openai-live-esp32",
@@ -215,8 +223,9 @@
       "status": "approved",
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
-      "stars": 1250,
-      "license": "Apache-2.0"
+      "stars": 1255,
+      "license": "Apache-2.0",
+      "forks": 157
     },
     {
       "id": "req-esp32-c3-adblock",
@@ -239,8 +248,9 @@
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
       "latestTag": "blocklist",
-      "stars": 4030,
-      "license": "MIT"
+      "stars": 4033,
+      "license": "MIT",
+      "forks": 463
     },
     {
       "id": "req-volanti",
@@ -262,7 +272,8 @@
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
       "stars": 508,
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "forks": 86
     },
     {
       "id": "req-esp-sdr",
@@ -289,8 +300,9 @@
       "status": "approved",
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
-      "stars": 2220,
-      "license": "GPL-3.0"
+      "stars": 2229,
+      "license": "GPL-3.0",
+      "forks": 341
     },
     {
       "id": "req-openhaystack",
@@ -312,8 +324,9 @@
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
       "latestTag": "v0.5.3",
-      "stars": 15395,
-      "license": "AGPL-3.0"
+      "stars": 15397,
+      "license": "AGPL-3.0",
+      "forks": 812
     }
   ],
   "analytics": {
@@ -674,5 +687,112 @@
       }
     }
   },
-  "apiAuth": null
+  "apiAuth": null,
+  "githubStats": {
+    "1technophile/openmqttgateway": {
+      "stars": 4147,
+      "forks": 922,
+      "updatedAt": "2026-12-13"
+    },
+    "78/xiaozhi-esp32": {
+      "stars": 35357,
+      "forks": 8713,
+      "updatedAt": "2026-12-29"
+    },
+    "agamrossen/volanti": {
+      "stars": 508,
+      "forks": 86,
+      "updatedAt": "2026-11-30"
+    },
+    "aircoookie/wled": {
+      "stars": 19385,
+      "forks": 4615,
+      "updatedAt": "2026-12-29"
+    },
+    "b0z0dcl0wn/signalsweep": {
+      "stars": 146,
+      "forks": 22,
+      "updatedAt": "2026-12-26"
+    },
+    "bitmaker-hub/nerdminer_v2": {
+      "stars": 2866,
+      "forks": 677,
+      "updatedAt": "2026-11-15"
+    },
+    "cyyself/freeeuicc-hw": {
+      "stars": 308,
+      "forks": 35,
+      "updatedAt": "2026-12-22"
+    },
+    "dchristl/macless-haystack": {
+      "stars": 2410,
+      "forks": 286,
+      "updatedAt": "2026-12-29"
+    },
+    "espargos/esp-sdr": {
+      "stars": 2229,
+      "forks": 341,
+      "updatedAt": "2026-12-28"
+    },
+    "justcallmekoko/esp32marauder": {
+      "stars": 13615,
+      "forks": 1660,
+      "updatedAt": "2026-12-28"
+    },
+    "keven-crick/esp32-space-observatory": {
+      "stars": 663,
+      "forks": 117,
+      "updatedAt": "2026-12-29"
+    },
+    "m-abozaid/esp32-c3-adblock": {
+      "stars": 4033,
+      "forks": 463,
+      "updatedAt": "2026-12-11"
+    },
+    "marcho78/offgrid-os": {
+      "stars": 16,
+      "forks": 0,
+      "updatedAt": "2026-12-29"
+    },
+    "meshtastic/firmware": {
+      "stars": 8804,
+      "forks": 3054,
+      "updatedAt": "2026-12-29"
+    },
+    "openai/openai-live-esp32": {
+      "stars": 1255,
+      "forks": 157,
+      "updatedAt": "2026-12-29"
+    },
+    "pr3y/bruce": {
+      "stars": 7857,
+      "forks": 2760,
+      "updatedAt": "2026-12-24"
+    },
+    "risinek/esp32-wifi-penetration-tool": {
+      "stars": 3239,
+      "forks": 488,
+      "updatedAt": "2024-02-18"
+    },
+    "ruvnet/ruview": {
+      "stars": 110792,
+      "forks": 14257,
+      "updatedAt": "2026-12-29"
+    },
+    "s1lviu/aiocgate": {
+      "stars": 8,
+      "forks": 1,
+      "updatedAt": "2026-12-29"
+    },
+    "seemoo-lab/openhaystack": {
+      "stars": 15397,
+      "forks": 812,
+      "updatedAt": "2026-08-17"
+    },
+    "timbeh/esp32c3-openhaystack": {
+      "stars": 98,
+      "forks": 12,
+      "updatedAt": "2026-12-19"
+    }
+  }
 }

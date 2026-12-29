@@ -411,7 +411,9 @@ export function RepoDetailView({
                 />
                 <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
                   <span className="text-[#c5f6fc]">
-                    {firmware.repo ? `${formatCompactCount(metrics.stars)} stars · ` : ''}
+                    {firmware.repo
+                      ? `${formatCompactCount(metrics.stars)} stars · ${formatCompactCount(metrics.forks)} forks · `
+                      : ''}
                     {formatCompactCount(metrics.installs)} installs
                   </span>
                   <span className="text-[#7adbe6]">

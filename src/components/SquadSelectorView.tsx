@@ -574,7 +574,9 @@ export function SquadSelectorView({
                 <div>
                   <span className="block text-[10px] text-[#66b2bd]">Hub Stats</span>
                   <span className="text-[#e0fbff] tabular-nums">
-                    {selected.repo ? `${formatCompactCount(activeMetrics.stars)} ★ · ` : ''}
+                    {selected.repo
+                      ? `${formatCompactCount(activeMetrics.stars)} ★ · ${formatCompactCount(activeMetrics.forks)} forks · `
+                      : ''}
                     {formatCompactCount(activeMetrics.installs)} installs
                   </span>
                 </div>
