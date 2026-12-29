@@ -109,7 +109,7 @@ test('parseBulletLines, parseStepLines, and sanitizeCustomDossier clean user inp
   assert.deepEqual(cleaned, {plainSummary: 'Hello world', isList: ['Item 1']});
 });
 
-test('buildRepoPageUrl produces encoded shareable query URL', () => {
-  assert.equal(buildRepoPageUrl('space-observatory'), '?view=repo&fw=space-observatory');
-  assert.equal(buildRepoPageUrl('gh-a/b'), '?view=repo&fw=gh-a%2Fb');
+test('buildRepoPageUrl produces encoded clean repository path', () => {
+  assert.equal(buildRepoPageUrl('space-observatory'), '/repo/space-observatory');
+  assert.equal(buildRepoPageUrl('gh-a/b'), '/repo/gh-a%2Fb');
 });

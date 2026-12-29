@@ -3,15 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ApiPortalView} from './components/ApiPortalView';
-import {EmulatorWorkbenchView} from './components/EmulatorWorkbenchView';
+import {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FirmwareBackdrop} from './components/FirmwareBackdrop';
-import {FlashWorkbenchView} from './components/FlashWorkbenchView';
-import {HistoryView} from './components/HistoryView';
 import {RepoDetailView} from './components/RepoDetailView';
 import {SquadSelectorView} from './components/SquadSelectorView';
-import {SubmitRepoView} from './components/SubmitRepoView';
 import {TopBar} from './components/TopBar';
 import {FIRMWARE_CATALOG, getFirmwareById} from './data/catalog';
 import type {
@@ -38,15 +33,38 @@ import {
 } from './utils/flashUtils';
 import type {EspChipTarget} from './utils/espEmuBridge';
 import {repoSubmissionToFirmwareProject} from './utils/hubUtils';
-import {
-  connectEsp32,
-  disconnectEsp32,
-  eraseEsp32Flash,
-  flashEsp32Segments,
-  runSimulatedFlash,
-  type ConnectedDevice,
-  type FlashSegmentInput,
-} from './utils/webSerialFlasher';
+import {getRepoDossier} from './utils/repoDocs';
+import {applyDocumentMeta, getMetaForView} from './seo/pageMeta';
+import type {ConnectedDevice, FlashSegmentInput} from './utils/webSerialFlasher';
+import type {AppInitialState} from './utils/initialState';
+import {buildRepoPath, parseAppRoute} from './utils/routeUtils';
+
+const loadFlasher = () => import('./utils/webSerialFlasher');
+
+// Heavy/workbench views load on demand so the home + guide pages hydrate with a small bundle.
+const FlashWorkbenchView = lazy(() =>
+  import('./components/FlashWorkbenchView').then((mod) => ({default: mod.FlashWorkbenchView})),
+);
+const EmulatorWorkbenchView = lazy(() =>
+  import('./components/EmulatorWorkbenchView').then((mod) => ({default: mod.EmulatorWorkbenchView})),
+);
+const SubmitRepoView = lazy(() =>
+  import('./components/SubmitRepoView').then((mod) => ({default: mod.SubmitRepoView})),
+);
+const ApiPortalView = lazy(() =>
+  import('./components/ApiPortalView').then((mod) => ({default: mod.ApiPortalView})),
+);
+const HistoryView = lazy(() =>
+  import('./components/HistoryView').then((mod) => ({default: mod.HistoryView})),
+);
+
+function ViewLoadingFallback() {
+  return (
+    <main className="flex flex-1 items-center justify-center px-4 py-16 font-mono text-xs text-[#8df4ff]">
+      Loading workbench…
+    </main>
+  );
+}
 
 const HISTORY_STORAGE_KEY = 'esphub.flashHistory.v1';
 const LAST_FW_KEY = 'esphub.lastFirmware.v1';
@@ -119,18 +137,10 @@ function loadHistory(): FlashHistoryItem[] {
 
 function getInitialView(): AppView {
   try {
-    const params = new URLSearchParams(window.location.search);
-    const view = params.get('view');
-    if (view === 'workbench' || params.get('autostart') === '1') return 'workbench';
-    if (view === 'emulator') return 'emulator';
-    if (view === 'repo') return 'repo';
-    if (view === 'submit') return 'submit';
-    if (view === 'api') return 'api';
-    if (view === 'history') return 'history';
+    return parseAppRoute(window.location.pathname, window.location.search).view;
   } catch {
-    // ignore URL parse issues
+    return 'select';
   }
-  return 'select';
 }
 
 function toEmulatorChip(chip: EspChipFamily): EspChipTarget {
@@ -156,27 +166,33 @@ function toEmulatorChip(chip: EspChipFamily): EspChipTarget {
 
 function getInitialFirmwareId(): string {
   try {
-    const params = new URLSearchParams(window.location.search);
-    const fw = params.get('fw');
-    if (fw) return fw;
+    const route = parseAppRoute(window.location.pathname, window.location.search);
+    if (route.fwId) return route.fwId;
     return readMigratedStorage(LAST_FW_KEY) || 'space-observatory';
   } catch {
     return 'space-observatory';
   }
 }
 
-export default function App() {
-  const [activeView, setActiveView] = useState<AppView>(getInitialView);
-  const [selectedFwId, setSelectedFwId] = useState<string>(getInitialFirmwareId);
-
-  // Hub server-backed state (repo stats, GitHub stars/forks & community submissions)
-  const [repoStats, setRepoStats] = useState<Record<string, {installs: number; votes: number}>>({});
-  const [githubStats, setGithubStats] = useState<Record<string, GitHubRepoStats>>({});
-  const [submissions, setSubmissions] = useState<RepoSubmission[]>([]);
-  const [upvotedIds, setUpvotedIds] = useState<string[]>(() => loadStringArray(UPVOTED_REPOS_KEY));
-  const [votedRequestIds, setVotedRequestIds] = useState<string[]>(() =>
-    loadStringArray(VOTED_REQUESTS_KEY),
+export default function App({initial}: {initial?: AppInitialState} = {}) {
+  const [activeView, setActiveView] = useState<AppView>(initial?.view ?? getInitialView);
+  const [selectedFwId, setSelectedFwId] = useState<string>(
+    initial?.fwId ?? getInitialFirmwareId,
   );
+
+  // Hub server-backed state (repo stats, GitHub stars/forks & community submissions).
+  // Seeded from SSR (window.__ESPHUB_INITIAL__) so hydration matches server markup.
+  const [repoStats, setRepoStats] = useState<Record<string, {installs: number; votes: number}>>(
+    () => initial?.hubState?.repoStats ?? {},
+  );
+  const [githubStats, setGithubStats] = useState<Record<string, GitHubRepoStats>>(
+    () => initial?.hubState?.githubStats ?? {},
+  );
+  const [submissions, setSubmissions] = useState<RepoSubmission[]>(
+    () => initial?.hubState?.submissions ?? [],
+  );
+  const [upvotedIds, setUpvotedIds] = useState<string[]>([]);
+  const [votedRequestIds, setVotedRequestIds] = useState<string[]>([]);
 
   // Fetch persistent hub registry state from Express backend
   const refreshHubState = useCallback(async () => {
@@ -199,25 +215,38 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (initial?.hubState) return;
     refreshHubState();
-  }, [refreshHubState]);
+  }, [initial?.hubState, refreshHubState]);
 
   // Track anonymous visit once per browser session for /api/v1/analytics
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(SESSION_TRACKED_KEY) === '1') return;
-      sessionStorage.setItem(SESSION_TRACKED_KEY, '1');
-    } catch {
-      // proceed even if sessionStorage is unavailable
-    }
-    const visitorId = getOrCreateVisitorId();
-    fetch('/api/v1/track', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({visitorId, repoId: selectedFwId, kind: 'visit'}),
-    }).catch(() => {
-      // ignore offline tracking errors
-    });
+    const sendTrack = () => {
+      try {
+        if (sessionStorage.getItem(SESSION_TRACKED_KEY) === '1') return;
+        sessionStorage.setItem(SESSION_TRACKED_KEY, '1');
+      } catch {
+        // proceed even if sessionStorage is unavailable
+      }
+      const visitorId = getOrCreateVisitorId();
+      fetch('/api/v1/track', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({visitorId, repoId: selectedFwId, kind: 'visit'}),
+      }).catch(() => {
+        // ignore offline tracking errors
+      });
+    };
+    const w = window as Window & {requestIdleCallback?: (cb: () => void, opts?: {timeout: number}) => number};
+    const schedule = () => {
+      if (typeof w.requestIdleCallback === 'function') {
+        w.requestIdleCallback(sendTrack, {timeout: 4000});
+      } else {
+        window.setTimeout(sendTrack, 2000);
+      }
+    };
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, {once: true});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -287,7 +316,33 @@ export default function App() {
   const [progress, setProgress] = useState(0);
   const [statusLabel, setStatusLabel] = useState('Idle · waiting for device');
   const [logs, setLogs] = useState<TerminalEntry[]>([]);
-  const [history, setHistory] = useState<FlashHistoryItem[]>(loadHistory);
+  const [history, setHistory] = useState<FlashHistoryItem[]>([]);
+
+  // Restore browser-only preferences after hydration (kept out of SSR render).
+  useEffect(() => {
+    const storedUpvoted = loadStringArray(UPVOTED_REPOS_KEY);
+    if (storedUpvoted.length > 0) setUpvotedIds(storedUpvoted);
+    const storedVotedRequests = loadStringArray(VOTED_REQUESTS_KEY);
+    if (storedVotedRequests.length > 0) setVotedRequestIds(storedVotedRequests);
+    const storedHistory = loadHistory();
+    if (storedHistory.length > 0) setHistory(storedHistory);
+    if (initial?.restoreLastFw === false) return;
+    try {
+      const route = parseAppRoute(window.location.pathname, window.location.search);
+      if (route.fwId) return;
+    } catch {
+      return;
+    }
+    const stored = readMigratedStorage(LAST_FW_KEY);
+    if (!stored) return;
+    const target = fullCatalog.find((item) => item.id === stored);
+    if (target && target.id !== selectedFwId) {
+      setSelectedFwId(target.id);
+      setSelectedBoardId(target.boards[0]?.id ?? '');
+      setBaudrate(target.defaultBaud);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const appendLog = useCallback((level: TerminalEntry['level'], text: string) => {
     setLogs((prev) => [
@@ -521,14 +576,19 @@ export default function App() {
     [handleSelectFirmware],
   );
 
-  // Sync URL query string so each repo guide page is directly linkable & survives reload
+  // Sync URL so each repo guide has a clean /repo/<id> URL (legacy query URLs still parse)
   useEffect(() => {
     try {
-      const url = new URL(window.location.href);
       if (activeView === 'repo') {
-        url.searchParams.set('view', 'repo');
-        url.searchParams.set('fw', selectedFwId);
-      } else if (activeView === 'select') {
+        const targetPath = buildRepoPath(selectedFwId);
+        if (window.location.pathname !== targetPath || window.location.search) {
+          window.history.replaceState(null, '', targetPath);
+        }
+        return;
+      }
+      const url = new URL(window.location.href);
+      url.pathname = '/';
+      if (activeView === 'select') {
         url.searchParams.delete('view');
         url.searchParams.delete('fw');
       } else {
@@ -539,8 +599,9 @@ export default function App() {
           url.searchParams.delete('fw');
         }
       }
-      if (url.toString() !== window.location.href) {
-        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      const next = url.pathname + url.search + url.hash;
+      if (next !== window.location.pathname + window.location.search + window.location.hash) {
+        window.history.replaceState(null, '', next);
       }
     } catch {
       // ignore history errors
@@ -549,12 +610,24 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setActiveView(getInitialView());
-      setSelectedFwId(getInitialFirmwareId());
+      try {
+        const route = parseAppRoute(window.location.pathname, window.location.search);
+        setActiveView(route.view);
+        if (route.fwId) {
+          const target = fullCatalog.find((item) => item.id === route.fwId);
+          if (target) {
+            setSelectedFwId(target.id);
+            setSelectedBoardId(target.boards[0]?.id ?? '');
+            setBaudrate(target.defaultBaud);
+          }
+        }
+      } catch {
+        // ignore URL parse issues
+      }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [fullCatalog]);
 
   // Fetch GitHub release metadata when visiting workbench for a repo-backed firmware
   const fetchRelease = useCallback(
@@ -668,11 +741,12 @@ export default function App() {
     setIsDetecting(true);
     setDetectStatus('Waiting for USB serial port selection...');
     try {
+      const flasher = await loadFlasher();
       if (deviceRef.current) {
-        await disconnectEsp32(deviceRef.current, appendLog);
+        await flasher.disconnectEsp32(deviceRef.current, appendLog);
         deviceRef.current = null;
       }
-      const dev = await connectEsp32(baudrate, appendLog);
+      const dev = await flasher.connectEsp32(baudrate, appendLog);
       deviceRef.current = dev;
       const info = toDetectedBoardInfo(dev);
       setConnectedChip(dev.chipFamily);
@@ -740,7 +814,8 @@ export default function App() {
 
   const handleConnectClick = useCallback(async () => {
     if (deviceRef.current) {
-      await disconnectEsp32(deviceRef.current, appendLog);
+      const flasher = await loadFlasher();
+      await flasher.disconnectEsp32(deviceRef.current, appendLog);
       deviceRef.current = null;
       setConnectedChip(null);
       setDetectedBoard(null);
@@ -796,10 +871,11 @@ export default function App() {
     const startedAt = performance.now();
 
     try {
+      const flasher = await loadFlasher();
       let dev = deviceRef.current;
       if (!dev) {
         setStatusLabel('Selecting USB Serial port...');
-        dev = await connectEsp32(baudrate, appendLog);
+        dev = await flasher.connectEsp32(baudrate, appendLog);
         deviceRef.current = dev;
         setConnectedChip(dev.chipFamily);
         setDetectedBoard(toDetectedBoardInfo(dev));
@@ -844,7 +920,7 @@ export default function App() {
         throw new Error('Select a GitHub release .bin or upload a local .bin file first.');
       }
 
-      await flashEsp32Segments(
+      await flasher.flashEsp32Segments(
         dev,
         segmentsToFlash,
         eraseAll,
@@ -924,7 +1000,8 @@ export default function App() {
     const offsetHex = customSegments[0]?.offsetHex ?? selectedBoard.defaultOffset;
 
     try {
-      await runSimulatedFlash(
+      const flasher = await loadFlasher();
+      await flasher.runSimulatedFlash(
         firmware,
         selectedBoard,
         binaryName,
@@ -984,7 +1061,8 @@ export default function App() {
     setIsFlashing(true);
     setStatusLabel('Erasing SPI flash...');
     try {
-      await eraseEsp32Flash(deviceRef.current, appendLog);
+      const flasher = await loadFlasher();
+      await flasher.eraseEsp32Flash(deviceRef.current, appendLog);
       setStatusLabel('Chip erased');
     } catch (err) {
       appendLog('err', err instanceof Error ? err.message : 'Erase failed');
@@ -1004,6 +1082,18 @@ export default function App() {
   }, []);
 
   const activeRelease = releaseMap[firmware.id] ?? null;
+
+  // Keep <title>, canonical, OG/Twitter tags and JSON-LD fresh during client-side navigation.
+  useEffect(() => {
+    const meta = getMetaForView(
+      activeView,
+      firmware,
+      getRepoDossier(firmware),
+      activeRelease?.tagName ?? null,
+    );
+    applyDocumentMeta(meta);
+  }, [activeView, firmware, activeRelease?.tagName]);
+
   const pendingRequestCount = useMemo(
     () => submissions.filter((s) => s.status === 'pending').length,
     [submissions],
@@ -1029,6 +1119,7 @@ export default function App() {
       />
 
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
+        <Suspense fallback={<ViewLoadingFallback />}>
         {activeView === 'select' && (
           <SquadSelectorView
             catalog={fullCatalog}
@@ -1144,6 +1235,7 @@ export default function App() {
             theme={firmware.theme}
           />
         )}
+        </Suspense>
       </div>
     </div>
   );

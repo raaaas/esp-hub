@@ -32,13 +32,19 @@ export function TopBar({
     <header className="sticky top-0 z-40 shrink-0 border-b border-[#28e5f5]/55 bg-[#030d10]/96 shadow-[inset_0_2px_0_rgba(255,62,58,0.82)]">
       <div className="mx-auto flex h-14 max-w-[1440px] items-end justify-between gap-1.5 px-2.5 pb-0 sm:h-16 sm:gap-8 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line brand wordmark */}
-        <button
-          type="button"
-          onClick={() => onChangeView('select')}
-          className="mb-3 font-display text-sm font-bold tracking-[0.1em] text-[#28e5f5] transition-opacity hover:opacity-85 whitespace-nowrap shrink-0 cursor-pointer sm:mb-3.5 sm:text-lg sm:tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#28e5f5]"
+        <a
+          href="/"
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+              return;
+            }
+            event.preventDefault();
+            onChangeView('select');
+          }}
+          className="mb-3 font-display text-sm font-bold tracking-[0.1em] text-[#28e5f5] no-underline transition-opacity hover:opacity-85 whitespace-nowrap shrink-0 cursor-pointer sm:mb-3.5 sm:text-lg sm:tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#28e5f5]"
         >
           ESPHUB
-        </button>
+        </a>
 
         {/* Zone 2: Angled folder-style terminal tabs matching reference */}
         <nav aria-label="Primary" className="flex items-end gap-0.5 sm:gap-2.5">

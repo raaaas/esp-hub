@@ -33,8 +33,9 @@ import {
   REPO_CATEGORY_LABELS,
   resolveRepoMetrics,
 } from '../utils/hubUtils';
-import {getRepoDossier} from '../utils/repoDocs';
+import {buildRepoPageUrl, getRepoDossier} from '../utils/repoDocs';
 import {FirmwareCardArt, FirmwareEmblem} from './FirmwareEmblem';
+import {PreviewCanvas} from './PreviewCanvas';
 
 interface SquadSelectorViewProps {
   catalog: FirmwareProject[];
@@ -186,18 +187,6 @@ export function SquadSelectorView({
 
         {/* Intranet Content Grid */}
         <div className="custom-scroll relative grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-y-auto p-4 sm:p-6 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
-          {/* Subtle centered geometric PCB reticle SVG */}
-          <svg
-            viewBox="0 0 400 400"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 opacity-[0.07]"
-            aria-hidden="true"
-          >
-            <circle cx="200" cy="200" r="155" fill="none" stroke="#28e5f5" strokeWidth="2" />
-            <circle cx="200" cy="200" r="112" fill="none" stroke="#28e5f5" strokeWidth="1.5" strokeDasharray="10 8" />
-            <rect x="148" y="148" width="104" height="104" fill="none" stroke="#28e5f5" strokeWidth="2" />
-            <circle cx="200" cy="200" r="24" fill="none" stroke="#28e5f5" strokeWidth="2" />
-          </svg>
-
           {/* Left: Square Icon Tile Grid (original node-selector layout) + compact repo filters */}
           <section
             aria-label="Firmware selector roster"
@@ -378,18 +367,24 @@ export function SquadSelectorView({
                   const isSelected = fw.id === selected.id;
                   const m = resolveRepoMetrics(fw, metricsOverrides);
                   return (
-                    <button
+                    <a
                       key={fw.id}
-                      type="button"
-                      onClick={() => onSelect(fw.id)}
-                      aria-pressed={isSelected}
+                      href={buildRepoPageUrl(fw.id)}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                          return;
+                        }
+                        event.preventDefault();
+                        onSelect(fw.id);
+                      }}
+                      aria-current={isSelected ? 'true' : undefined}
+                      aria-label={`${fw.name} — preview firmware and open guide`}
                       style={{
-                        animationDelay: `${index * 24}ms`,
                         borderColor: isSelected ? fw.theme.accent : 'rgba(40, 229, 245, 0.28)',
                         backgroundColor: isSelected ? 'rgba(9, 44, 54, 0.94)' : 'rgba(3, 17, 21, 0.86)',
                         boxShadow: isSelected ? `0 0 22px ${fw.theme.accent}30` : undefined,
                       }}
-                      className="card-sheen animate-roster-pop chamfer-sm group relative flex flex-col items-center gap-2 overflow-hidden border p-3.5 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-[#28e5f5] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
+                      className="card-sheen chamfer-sm group relative flex flex-col items-center gap-2 overflow-hidden border p-3.5 text-center no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-[#28e5f5] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
                     >
                       {/* Active top accent bar */}
                       {isSelected && (
@@ -422,7 +417,7 @@ export function SquadSelectorView({
                           {fw.role}
                         </span>
                       </div>
-                    </button>
+                    </a>
                   );
                   })}
                 </div>
@@ -473,14 +468,20 @@ export function SquadSelectorView({
                           </span>
                         )}
                         <span className="hidden text-[#8df4ff] md:inline">{formatCompactCount(m.installs)}</span>
-                        <button
-                          type="button"
-                          onClick={() => onOpenRepoPage(fw.id)}
+                        <a
+                          href={buildRepoPageUrl(fw.id)}
+                          onClick={(event) => {
+                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                              return;
+                            }
+                            event.preventDefault();
+                            onOpenRepoPage(fw.id);
+                          }}
                           aria-label={`Open full guide for ${fw.name}`}
-                          className="border border-[#28e5f5]/35 bg-[#020b0e] px-2 py-1 text-[10px] text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:bg-[#08262e] cursor-pointer whitespace-nowrap"
+                          className="border border-[#28e5f5]/35 bg-[#020b0e] px-2 py-1 text-[10px] text-[#8df4ff] no-underline transition-colors hover:border-[#28e5f5] hover:bg-[#08262e] cursor-pointer whitespace-nowrap"
                         >
                           Guide
-                        </button>
+                        </a>
                       </div>
                     </div>
                   );
@@ -492,17 +493,16 @@ export function SquadSelectorView({
           {/* Right: Active Firmware Node Dossier + Select & Flash CTA */}
           <section
             key={selected.id}
-            className="custom-scroll animate-panel-enter relative z-10 flex min-h-0 flex-col justify-between gap-4 border border-[#28e5f5]/45 bg-[#031217]/95 p-4 sm:p-5 lg:col-span-5 lg:overflow-y-auto"
+            className="custom-scroll relative z-10 flex min-h-0 flex-col justify-between gap-4 border border-[#28e5f5]/45 bg-[#031217]/95 p-4 sm:p-5 lg:col-span-5 lg:overflow-y-auto"
           >
             <div className="flex flex-col gap-3.5">
               {/* Visual header banner */}
               <div className="relative h-40 w-full overflow-hidden border border-[#28e5f5]/35 bg-[#02090c]">
                 {selected.imageUrl ? (
-                  <img
+                  <PreviewCanvas
                     src={selected.imageUrl}
                     alt={`${selected.name} preview`}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover opacity-80"
+                    opacityClassName="opacity-80"
                   />
                 ) : (
                   <FirmwareCardArt scene={selected.scene} accent={selected.theme.accent} />
@@ -630,14 +630,20 @@ export function SquadSelectorView({
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenRepoPage(selected.id)}
-                  className="chamfer-sm inline-flex w-full items-center justify-center gap-2 border border-[#28e5f5]/65 bg-[#07262e] px-4 py-2.5 font-display text-sm font-bold tracking-wider text-[#8df4ff] transition-all hover:border-[#28e5f5] hover:bg-[#0c3945] hover:text-white active:scale-[0.99] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
+                <a
+                  href={buildRepoPageUrl(selected.id)}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                      return;
+                    }
+                    event.preventDefault();
+                    onOpenRepoPage(selected.id);
+                  }}
+                  className="chamfer-sm inline-flex w-full items-center justify-center gap-2 border border-[#28e5f5]/65 bg-[#07262e] px-4 py-2.5 font-display text-sm font-bold tracking-wider text-[#8df4ff] no-underline transition-all hover:border-[#28e5f5] hover:bg-[#0c3945] hover:text-white active:scale-[0.99] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
                 >
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
                   <span>Full Guide</span>
-                </button>
+                </a>
               </div>
 
               <div className="grid grid-cols-3 gap-2">

@@ -14,6 +14,11 @@ export function FirmwareBackdrop({scene, theme, imageUrl, subtle = false}: Firmw
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // Skip the full-screen canvas layer on phones/tablets: CSS gradients already
+    // carry the ambience and this saves paint + battery on mobile CPUs.
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 1023px)').matches) {
+      return;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -25,21 +30,21 @@ export function FirmwareBackdrop({scene, theme, imageUrl, subtle = false}: Firmw
     let running = true;
 
     // Seeded particle sets
-    const stars = Array.from({length: 90}, (_, i) => ({
+    const stars = Array.from({length: 46}, (_, i) => ({
       x: ((i * 9301 + 49297) % 233280) / 233280,
       y: ((i * 7127 + 13107) % 233280) / 233280,
       r: 0.6 + ((i * 19) % 10) * 0.16,
       phase: i * 0.71,
     }));
 
-    const meshNodes = Array.from({length: 22}, (_, i) => ({
+    const meshNodes = Array.from({length: 14}, (_, i) => ({
       x: 0.08 + ((i * 37) % 84) / 100,
       y: 0.12 + ((i * 53) % 76) / 100,
       vx: (((i % 5) - 2) * 0.004) || 0.002,
       vy: ((((i + 2) % 5) - 2) * 0.003) || -0.002,
     }));
 
-    const hexCols = Array.from({length: 24}, (_, i) => ({
+    const hexCols = Array.from({length: 12}, (_, i) => ({
       x: (i + 0.5) / 24,
       y: ((i * 41) % 100) / 100,
       speed: 0.04 + (i % 6) * 0.014,
@@ -361,29 +366,40 @@ export function FirmwareBackdrop({scene, theme, imageUrl, subtle = false}: Firmw
       ctx.restore();
     }
 
-    resize();
-    window.addEventListener('resize', resize);
+    const drawStatic = () => {
+      if (!running) return;
+      resize();
+      drawFrame(prefersReduced ? 1.4 : 2.2);
+    };
+    // Paint one deterministic frame during idle time instead of running a
+    // continuous 24fps full-screen canvas loop (keeps mobile CPUs / battery calm).
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: {timeout: number}) => number;
+    };
+    const scheduleDraw = () => {
+      if (typeof w.requestIdleCallback === 'function') {
+        w.requestIdleCallback(drawStatic, {timeout: 2500});
+      } else {
+        frameTimer = window.setTimeout(drawStatic, 400);
+      }
+    };
+    if (document.readyState === 'complete') scheduleDraw();
+    else window.addEventListener('load', scheduleDraw, {once: true});
 
-    const start = performance.now();
-    if (prefersReduced) {
-      drawFrame(1.4);
-    } else {
-      const tick = () => {
-        if (!running) return;
-        const elapsed = (performance.now() - start) / 1000;
-        drawFrame(elapsed);
-        frameTimer = window.setTimeout(() => {
-          rafId = requestAnimationFrame(tick);
-        }, 42); // ~24fps ambient backdrop leaves 100% headroom for UI & WebGL
-      };
-      tick();
-    }
+    let resizeTimer = 0;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(drawStatic, 200);
+    };
+    window.addEventListener('resize', onResize);
 
     return () => {
       running = false;
-      window.removeEventListener('resize', resize);
-      cancelAnimationFrame(rafId);
+      window.removeEventListener('load', scheduleDraw);
+      window.removeEventListener('resize', onResize);
+      window.clearTimeout(resizeTimer);
       window.clearTimeout(frameTimer);
+      if (rafId) cancelAnimationFrame(rafId);
     };
   }, [scene, subtle]);
 
@@ -394,14 +410,13 @@ export function FirmwareBackdrop({scene, theme, imageUrl, subtle = false}: Firmw
     >
       {/* Firmware hero photography backdrop (very subtle behind CRT terminal) */}
       {imageUrl && (
-        <img
+        <div
           key={imageUrl}
-          src={imageUrl}
-          alt=""
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 mix-blend-luminosity ${
+          aria-hidden="true"
+          className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ${
             subtle ? 'opacity-[0.08]' : 'opacity-[0.14]'
           }`}
+          style={{backgroundImage: `url(${imageUrl})`}}
         />
       )}
 

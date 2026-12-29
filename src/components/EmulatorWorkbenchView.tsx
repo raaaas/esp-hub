@@ -3,7 +3,7 @@
 // Displays real UART output and real HTTP responses from the running .bin,
 // paired with a live Three.js 3D board and virtual peripheral input controls.
 
-import {useEffect, useRef, useState} from 'react';
+import {Suspense, lazy, useEffect, useRef, useState} from 'react';
 import {
   Box,
   Cpu,
@@ -23,7 +23,9 @@ import {
   type RelayState,
   type VirtualHttpResponse,
 } from '../utils/espEmuBridge';
-import {Esp32Board3D} from './Esp32Board3D';
+const Esp32Board3D = lazy(() =>
+  import('./Esp32Board3D').then((mod) => ({default: mod.Esp32Board3D})),
+);
 
 export interface EmulatorWorkbenchViewProps {
   initialFirmwareUrl?: string;
@@ -456,16 +458,24 @@ export function EmulatorWorkbenchView({
             </div>
 
             {show3D && (
-              <Esp32Board3D
-                chip={chip}
-                status={status}
-                gpioOutputs={gpioOutputs}
-                uartPulseTick={uartPulseTick}
-                httpPulseTick={httpPulseTick}
-                activePort={activePort}
-                emulatedUs={emulatedUs}
-                onDriveGpioInput={(pin, high) => bridgeRef.current?.driveGpioInput(pin, high)}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex h-64 w-full items-center justify-center border border-[#28e5f5]/25 bg-[#02090c] font-mono text-[11px] text-[#66b2bd]">
+                    Loading 3D board renderer…
+                  </div>
+                }
+              >
+                <Esp32Board3D
+                  chip={chip}
+                  status={status}
+                  gpioOutputs={gpioOutputs}
+                  uartPulseTick={uartPulseTick}
+                  httpPulseTick={httpPulseTick}
+                  activePort={activePort}
+                  emulatedUs={emulatedUs}
+                  onDriveGpioInput={(pin, high) => bridgeRef.current?.driveGpioInput(pin, high)}
+                />
+              </Suspense>
             )}
 
             {/* Virtual URL bar */}

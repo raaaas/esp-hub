@@ -34,6 +34,7 @@ import {
   sanitizeCustomDossier,
 } from '../utils/repoDocs';
 import {FirmwareCardArt, FirmwareEmblem} from './FirmwareEmblem';
+import {PreviewCanvas} from './PreviewCanvas';
 
 interface RepoDetailViewProps {
   firmware: FirmwareProject;
@@ -188,7 +189,7 @@ export function RepoDetailView({
   const handleCopyLink = async () => {
     const url =
       typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname}${buildRepoPageUrl(firmware.id)}`
+        ? `${window.location.origin}${buildRepoPageUrl(firmware.id)}`
         : buildRepoPageUrl(firmware.id);
     try {
       await navigator.clipboard.writeText(url);
@@ -259,7 +260,7 @@ export function RepoDetailView({
         {/* Main Content Stack */}
         <div
           key={firmware.id}
-          className="animate-panel-enter flex flex-col gap-6 p-4 sm:p-6 lg:gap-8 lg:p-8"
+          className="flex flex-col gap-6 p-4 sm:p-6 lg:gap-8 lg:p-8"
         >
           {/* Section 1: Hero Overview + Quick Reality Check */}
           <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
@@ -393,11 +394,10 @@ export function RepoDetailView({
             <div className="flex flex-col overflow-hidden border border-[#28e5f5]/35 bg-[#031015] lg:col-span-5">
               <div className="relative h-44 w-full shrink-0 overflow-hidden border-b border-[#28e5f5]/25 bg-[#02090c]">
                 {firmware.imageUrl ? (
-                  <img
+                  <PreviewCanvas
                     src={firmware.imageUrl}
                     alt={`${firmware.name} hardware preview`}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover opacity-85"
+                    opacityClassName="opacity-85"
                   />
                 ) : (
                   <FirmwareCardArt scene={firmware.scene} accent={firmware.theme.accent} />
@@ -637,7 +637,7 @@ export function RepoDetailView({
           )}
 
           {/* Section 2: Core Answer — WHAT IT IS vs WHAT IT IS NOT */}
-          <section aria-labelledby="what-is-not-heading" className="flex flex-col gap-3">
+          <section aria-labelledby="what-is-not-heading" className="cv-auto flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2
                 id="what-is-not-heading"
@@ -712,7 +712,7 @@ export function RepoDetailView({
           </section>
 
           {/* Section 3: How It Works + Best For / Skip If */}
-          <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <section className="cv-auto grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* How It Works */}
             <div className="flex flex-col gap-3 lg:col-span-7">
               <h2 className="font-display text-xl font-bold tracking-wide text-[#e8fcff]">
@@ -772,7 +772,7 @@ export function RepoDetailView({
           </section>
 
           {/* Section 4: Compatible Boards Table */}
-          <section aria-labelledby="boards-heading" className="flex flex-col gap-3">
+          <section aria-labelledby="boards-heading" className="cv-auto flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2
                 id="boards-heading"
@@ -837,7 +837,7 @@ export function RepoDetailView({
 
           {/* Section 5: Add-On Hardware & Pinout Wiring (surfaces previously hidden MODULE_GUIDES) */}
           {modules.length > 0 && (
-            <section aria-labelledby="wiring-heading" className="flex flex-col gap-3">
+            <section aria-labelledby="wiring-heading" className="cv-auto flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <Wrench className="h-4 w-4 text-[#28e5f5]" aria-hidden="true" />
                 <h2
@@ -904,7 +904,7 @@ export function RepoDetailView({
 
           {/* Section 6: Compare With / Alternatives */}
           {comparisons.length > 0 && (
-            <section aria-labelledby="compare-heading" className="flex flex-col gap-3">
+            <section aria-labelledby="compare-heading" className="cv-auto flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <Cpu className="h-4 w-4 text-[#28e5f5]" aria-hidden="true" />
                 <h2

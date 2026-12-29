@@ -1,6 +1,7 @@
 import {REPO_DOSSIERS} from '../data/repoDossiers';
 import type {FirmwareProject, RepoDossier} from '../types/firmware';
 import {REPO_CATEGORY_LABELS} from './hubUtils';
+import {buildRepoPath} from './routeUtils';
 
 /**
  * Splits a multi-line textarea into clean trimmed bullet items, stripping
@@ -230,8 +231,8 @@ export function resolveRepoComparisons(
 }
 
 /**
- * Builds the shareable URL query string for a dedicated repository guide page.
+ * Builds the clean, shareable path for a dedicated repository guide page.
  */
 export function buildRepoPageUrl(repoId: string): string {
-  return `?view=repo&fw=${encodeURIComponent(repoId)}`;
+  return buildRepoPath(repoId);
 }

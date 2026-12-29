@@ -1,12 +1,12 @@
 {
-  "marcho78/offgrid-os": "/assets/community/offgrid-os.jpg",
-  "agamrossen/volanti": "/assets/community/volanti.jpg",
-  "cyyself/freeeuicc-hw": "/assets/community/freeeuicc-hw.jpg",
-  "espargos/esp-sdr": "/assets/community/esp-sdr.jpg",
-  "risinek/esp32-wifi-penetration-tool": "/assets/community/esp32-wifi-penetration-tool.jpg",
-  "openai/openai-live-esp32": "/assets/community/openai-live-esp32.jpg",
-  "m-abozaid/esp32-c3-adblock": "/assets/community/esp32-c3-adblock.jpg",
-  "timbeh/esp32c3-openhaystack": "/assets/community/esp32c3-openhaystack.jpg",
-  "seemoo-lab/openhaystack": "/assets/community/openhaystack.jpg",
-  "dchristl/macless-haystack": "/assets/community/macless-haystack.jpg"
+  "marcho78/offgrid-os": "/images/offgrid-os-640.webp",
+  "agamrossen/volanti": "/images/volanti-640.webp",
+  "cyyself/freeeuicc-hw": "/images/freeeuicc-hw-640.webp",
+  "espargos/esp-sdr": "/images/esp-sdr-640.webp",
+  "risinek/esp32-wifi-penetration-tool": "/images/esp32-wifi-penetration-tool-640.webp",
+  "openai/openai-live-esp32": "/images/openai-live-esp32-640.webp",
+  "m-abozaid/esp32-c3-adblock": "/images/esp32-c3-adblock-640.webp",
+  "timbeh/esp32c3-openhaystack": "/images/esp32c3-openhaystack-640.webp",
+  "seemoo-lab/openhaystack": "/images/openhaystack-640.webp",
+  "dchristl/macless-haystack": "/images/macless-haystack-640.webp"
 }

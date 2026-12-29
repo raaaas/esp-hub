@@ -14,7 +14,7 @@ export const FIRMWARE_CATALOG: FirmwareProject[] = [
     repo: 'Keven-Crick/esp32-space-observatory',
     repoUrl: 'https://github.com/Keven-Crick/esp32-space-observatory',
     homepageUrl: 'https://github.com/Keven-Crick/esp32-space-observatory',
-    imageUrl: '/src/assets/images/fw_space_observatory_1798532133287.jpg',
+    imageUrl: '/images/space-observatory-640.webp',
     scene: 'space',
     theme: {
       accent: '#60a5fa',
@@ -101,7 +101,7 @@ export const FIRMWARE_CATALOG: FirmwareProject[] = [
     repo: 'B0z0dcl0wn/SignalSweep',
     repoUrl: 'https://github.com/B0z0dcl0wn/SignalSweep',
     homepageUrl: 'https://signalsweep.net',
-    imageUrl: '/src/assets/images/fw_signalsweep_1798532134827.jpg',
+    imageUrl: '/images/signalsweep-640.webp',
     scene: 'radar',
     theme: {
       accent: '#f59e0b',
@@ -188,7 +188,7 @@ export const FIRMWARE_CATALOG: FirmwareProject[] = [
     repo: 'pr3y/Bruce',
     repoUrl: 'https://github.com/pr3y/Bruce',
     homepageUrl: 'https://bruce.computer/flasher',
-    imageUrl: '/src/assets/images/fw_bruce_1798532136397.jpg',
+    imageUrl: '/images/bruce-640.webp',
     scene: 'bruce',
     theme: {
       accent: '#e11d48',
@@ -323,7 +323,7 @@ export const FIRMWARE_CATALOG: FirmwareProject[] = [
     repo: 's1lviu/aiocgate',
     repoUrl: 'https://github.com/s1lviu/aiocgate',
     homepageUrl: 'https://github.com/s1lviu/aiocgate',
-    imageUrl: '/src/assets/images/fw_aiocgate_1798532136238.jpg',
+    imageUrl: '/images/aiocgate-640.webp',
     scene: 'radio',
     theme: {
       accent: '#22c55e',
@@ -410,7 +410,7 @@ export const FIRMWARE_CATALOG: FirmwareProject[] = [
     repo: '78/xiaozhi-esp32',
     repoUrl: 'https://github.com/78/xiaozhi-esp32',
     homepageUrl: 'https://github.com/78/xiaozhi-esp32',
-    imageUrl: '/src/assets/images/fw_xiaozhi_1798532134832.jpg',
+    imageUrl: '/images/xiaozhi-640.webp',
     scene: 'voice',
     theme: {
       accent: '#06b6d4',
@@ -632,7 +632,7 @@ export const FIRMWARE_CATALOG: FirmwareProject[] = [
     repo: 'justcallmekoko/ESP32Marauder',
     repoUrl: 'https://github.com/justcallmekoko/ESP32Marauder',
     homepageUrl: 'https://github.com/justcallmekoko/ESP32Marauder',
-    imageUrl: '/src/assets/images/fw_marauder_1798532135395.jpg',
+    imageUrl: '/images/marauder-640.webp',
     scene: 'marauder',
     theme: {
       accent: '#ef4444',

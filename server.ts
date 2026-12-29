@@ -2,8 +2,12 @@ import express, {type Request, type Response, type NextFunction} from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import {fileURLToPath} from 'url';
 import {createServer as createViteServer} from 'vite';
+import {buildServerCatalog, renderPageHtml} from './src/server/renderPage';
+import {SITE_URL} from './src/seo/pageMeta';
+import type {HubStatePayload} from './src/utils/initialState';
 import {
   buildAnalyticsSummary,
   createEmptyAnalyticsStore,
@@ -529,8 +533,112 @@ async function fetchGitHubRelease(repo: string, id: string) {
   return {ok: true as const, payload};
 }
 
+function compressionMiddleware() {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const accept = String(req.headers['accept-encoding'] || '');
+    const supportsBr = /\bbr\b/.test(accept);
+    const supportsGzip = /\bgzip\b/.test(accept);
+    if (!supportsBr && !supportsGzip) {
+      next();
+      return;
+    }
+
+    const originalWrite = res.write.bind(res);
+    const originalEnd = res.end.bind(res);
+    let chunks: Buffer[] = [];
+    let totalLength = 0;
+
+    const toBuffer = (chunk: unknown, encoding?: unknown): Buffer => {
+      if (Buffer.isBuffer(chunk)) return chunk;
+      const enc = typeof encoding === 'string' ? (encoding as BufferEncoding) : undefined;
+      return Buffer.from(typeof chunk === 'string' ? chunk : String(chunk), enc);
+    };
+
+    const isCompressibleType = (): boolean => {
+      if (res.getHeader('content-encoding')) return false;
+      const type = String(res.getHeader('content-type') || '').toLowerCase();
+      return /^(text\/|application\/(javascript|json|xml|manifest\+json|rss\+xml)|image\/svg\+xml)/.test(type);
+    };
+
+    (res as unknown as {write: (...args: unknown[]) => boolean}).write = function (
+      chunk: unknown,
+      encoding?: unknown,
+      callback?: unknown,
+    ): boolean {
+      if (chunk === undefined || chunk === null) return true;
+      chunks.push(toBuffer(chunk, encoding));
+      totalLength += chunks[chunks.length - 1].length;
+      const cb = typeof encoding === 'function' ? encoding : callback;
+      if (typeof cb === 'function') (cb as () => void)();
+      return true;
+    };
+
+    (res as unknown as {end: (...args: unknown[]) => Response}).end = function (
+      chunk?: unknown,
+      encoding?: unknown,
+      callback?: unknown,
+    ): Response {
+      if (typeof chunk === 'function') {
+        callback = chunk;
+        chunk = undefined;
+      }
+      if (typeof encoding === 'function') {
+        callback = encoding;
+        encoding = undefined;
+      }
+      if (chunk !== undefined && chunk !== null) {
+        const buf = toBuffer(chunk, encoding);
+        chunks.push(buf);
+        totalLength += buf.length;
+      }
+      const status = res.statusCode;
+      const noBody = status === 204 || status === 304 || req.method === 'HEAD';
+      if (noBody || !isCompressibleType() || totalLength < 1024) {
+        if (!noBody && !res.getHeader('content-length')) {
+          res.setHeader('Content-Length', String(totalLength));
+        }
+        if (chunks.length > 0) originalWrite(Buffer.concat(chunks));
+        return originalEnd(callback as never);
+      }
+      const raw = Buffer.concat(chunks);
+      let out: Buffer;
+      let encodingName: string;
+      if (supportsBr) {
+        out = zlib.brotliCompressSync(raw, {
+          params: {
+            [zlib.constants.BROTLI_PARAM_QUALITY]: 5,
+            [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
+          },
+        });
+        encodingName = 'br';
+      } else {
+        out = zlib.gzipSync(raw, {level: 6});
+        encodingName = 'gzip';
+      }
+      const vary = res.getHeader('Vary');
+      if (!vary) res.setHeader('Vary', 'Accept-Encoding');
+      else if (!String(vary).toLowerCase().includes('accept-encoding')) {
+        res.setHeader('Vary', `${vary}, Accept-Encoding`);
+      }
+      res.setHeader('Content-Encoding', encodingName);
+      res.setHeader('Content-Length', String(out.length));
+      originalWrite(out);
+      return originalEnd(callback as never);
+    };
+
+    next();
+  };
+}
+
 async function createApp() {
   const app = express();
+  app.disable('x-powered-by');
+  app.use(compressionMiddleware());
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
   app.use(express.json({limit: '128kb'}));
   const isProd = process.env.NODE_ENV === 'production';
   let hubStore = loadHubStore();
@@ -747,6 +855,106 @@ async function createApp() {
       status: 'ok',
       persistence: GITHUB_STORE_ENABLED ? 'github' : 'local',
     });
+  });
+
+  function currentHubStatePayload(): HubStatePayload {
+    return {
+      repoStats: getMergedRepoStats(),
+      githubStats: getGithubStats(),
+      submissions: getEnrichedSubmissions(),
+    } as unknown as HubStatePayload;
+  }
+
+  app.get('/robots.txt', (_req, res) => {
+    res.type('text/plain').send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /api/',
+        '',
+        `Sitemap: ${SITE_URL}/sitemap.xml`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    const catalog = buildServerCatalog(currentHubStatePayload());
+    const xmlEscape = (value: string) =>
+      value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const urlEntry = (loc: string, lastmod: string | undefined, priority: string) =>
+      [
+        '  <url>',
+        `    <loc>${xmlEscape(loc)}</loc>`,
+        ...(lastmod ? [`    <lastmod>${xmlEscape(lastmod)}</lastmod>`] : []),
+        '    <changefreq>weekly</changefreq>',
+        `    <priority>${priority}</priority>`,
+        '  </url>',
+      ].join('\n');
+    const urls = [
+      urlEntry(`${SITE_URL}/`, undefined, '1.0'),
+      ...catalog.map((fw) =>
+        urlEntry(
+          `${SITE_URL}/repo/${encodeURIComponent(fw.id)}`,
+          fw.lastUpdated && /^\d{4}-\d{2}-\d{2}/.test(fw.lastUpdated)
+            ? fw.lastUpdated.slice(0, 10)
+            : undefined,
+          '0.8',
+        ),
+      ),
+    ];
+    res
+      .type('application/xml')
+      .send(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join(
+          '\n',
+        )}\n</urlset>\n`,
+      );
+  });
+
+  app.get('/manifest.webmanifest', (_req, res) => {
+    const manifest = {
+      name: 'ESPHub — ESP32 Web Serial Flasher & Emulator',
+      short_name: 'ESPHub',
+      description:
+        'Flash, emulate and compare ESP32 firmware from your browser with Web Serial, guided installs and a live catalog of community projects.',
+      id: '/',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      background_color: '#030d10',
+      theme_color: '#030d10',
+      categories: ['developer', 'utilities'],
+      icons: [
+        {src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any'},
+        {src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any'},
+        {src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'},
+      ],
+      screenshots: [
+        {
+          src: '/screenshots/home-desktop.jpg',
+          sizes: '1280x800',
+          type: 'image/jpeg',
+          form_factor: 'wide',
+          label: 'ESPHub firmware catalog and selected repo dossier',
+        },
+        {
+          src: '/screenshots/guide-desktop.jpg',
+          sizes: '1280x800',
+          type: 'image/jpeg',
+          form_factor: 'wide',
+          label: 'Step-by-step ESP32 firmware guide with hardware requirements',
+        },
+        {
+          src: '/screenshots/home-mobile.jpg',
+          sizes: '390x844',
+          type: 'image/jpeg',
+          form_factor: 'narrow',
+          label: 'ESPHub mobile firmware selector',
+        },
+      ],
+    };
+    res.type('application/manifest+json').send(JSON.stringify(manifest, null, 2));
   });
 
   app.get('/api/hub/state', (_req, res) => {
@@ -1390,9 +1598,93 @@ async function createApp() {
   } else {
     const distPath = path.resolve(__dirname, 'dist');
     if (fs.existsSync(distPath)) {
-      app.use(express.static(distPath));
-      app.get('*', (_req, res) => {
-        res.sendFile(path.join(distPath, 'index.html'));
+      // Extract built CSS + module script tags once so SSR responses are self-contained.
+      const indexHtmlPath = path.join(distPath, 'index.html');
+      const templateHtml = fs.existsSync(indexHtmlPath)
+        ? fs.readFileSync(indexHtmlPath, 'utf8')
+        : '';
+      let inlinedCss = '';
+      const cssMatch = templateHtml.match(
+        /<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/,
+      );
+      if (cssMatch) {
+        const cssFile = path.join(distPath, cssMatch[1].replace(/^\//, ''));
+        if (fs.existsSync(cssFile)) inlinedCss = fs.readFileSync(cssFile, 'utf8');
+      }
+      const scriptTags = [
+        ...Array.from(templateHtml.matchAll(/<link[^>]+rel="modulepreload"[^>]*>/g)).map(
+          (m) => m[0],
+        ),
+        ...Array.from(templateHtml.matchAll(/<script[^>]+src="[^"]+"[^>]*><\/script>/g)).map(
+          (m) => m[0],
+        ),
+      ].join('\n    ');
+      const ogDir = path.join(distPath, 'og');
+      const ogIds = new Set<string>(
+        fs.existsSync(ogDir)
+          ? fs.readdirSync(ogDir).filter((f) => f.endsWith('.jpg')).map((f) => f.replace(/\.jpg$/, ''))
+          : [],
+      );
+
+      app.use(
+        express.static(distPath, {
+          index: false,
+          setHeaders: (res, filePath) => {
+            if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            } else if (
+              filePath.includes(`${path.sep}images${path.sep}`) ||
+              filePath.includes(`${path.sep}fonts${path.sep}`) ||
+              filePath.includes(`${path.sep}og${path.sep}`) ||
+              filePath.includes(`${path.sep}screenshots${path.sep}`)
+            ) {
+              res.setHeader('Cache-Control', 'public, max-age=2592000');
+            } else {
+              res.setHeader('Cache-Control', 'public, max-age=86400');
+            }
+          },
+        }),
+      );
+
+      const serveSsr = (req: Request, res: Response) => {
+        const url = new URL(req.originalUrl, 'http://localhost');
+        const result = renderPageHtml({
+          pathname: url.pathname,
+          search: url.search,
+          hubState: currentHubStatePayload(),
+          cssText: inlinedCss,
+          scriptTags,
+          ogIds,
+        });
+        res.status(result.status);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader(
+          'Cache-Control',
+          result.status === 200 ? 'public, max-age=0, must-revalidate' : 'no-store',
+        );
+        res.send(result.html);
+      };
+
+      app.get('/', serveSsr);
+      app.get('/index.html', serveSsr);
+      app.get('/repo/:id', serveSsr);
+      app.get('*', (req, res) => {
+        if (req.path.startsWith('/api/')) {
+          res.status(404).json({error: 'Not found'});
+          return;
+        }
+        const result = renderPageHtml({
+          pathname: req.path,
+          search: '',
+          hubState: currentHubStatePayload(),
+          cssText: inlinedCss,
+          scriptTags,
+          ogIds,
+        });
+        res.status(result.status);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(result.html);
       });
     }
   }
