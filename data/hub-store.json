@@ -2,7 +2,7 @@
   "repoStats": {
     "meshtastic": {
       "installs": 0,
-      "votes": 1
+      "votes": 2
     },
     "marauder": {
       "installs": 1,
@@ -2948,7 +2948,7 @@
         ]
       },
       "aiocgate": {
-        "visits": 28,
+        "visits": 29,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -2965,7 +2965,8 @@
           "4346f943ab26d3713d097f52",
           "9f3d4db426d817c4af1c7a0c",
           "f2f4a5c74ea0d37da7c71b07",
-          "fcb485aa2112c611b38ec925"
+          "fcb485aa2112c611b38ec925",
+          "b21692e5b4e11da48bf3429a"
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
