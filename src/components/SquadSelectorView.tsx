@@ -184,7 +184,7 @@ export function SquadSelectorView({
         </div>
 
         {/* Intranet Content Grid */}
-        <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden p-4 sm:p-6 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]">
+        <div className="custom-scroll relative grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-y-auto p-4 sm:p-6 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
           {/* Subtle centered geometric PCB reticle SVG */}
           <svg
             viewBox="0 0 400 400"

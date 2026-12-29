@@ -298,11 +298,11 @@ export function SubmitRepoView({
   const shownQueue = queueTab === 'pending' ? pendingItems : approvedItems;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-between gap-4 px-3 py-5 sm:px-6 lg:px-8">
+    <main className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col justify-between gap-3 px-3 py-3 sm:px-6 sm:py-4 lg:overflow-hidden lg:px-8">
       {/* Unified CRT Keystone Intranet Window */}
-      <div className="chamfer-lg relative flex flex-1 flex-col border border-[#28e5f5]/75 bg-[#041419]/92 shadow-[0_0_40px_rgba(40,229,245,0.09)]">
+      <div className="chamfer-lg relative flex min-h-0 flex-1 flex-col border border-[#28e5f5]/75 bg-[#041419]/92 shadow-[0_0_40px_rgba(40,229,245,0.09)]">
         {/* Internal Terminal Address Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#28e5f5]/45 bg-[#061f27]/95 px-4 py-2.5 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#28e5f5]/45 bg-[#061f27]/95 px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-2.5 shrink-0">
             <Cpu className="h-4 w-4 text-[#28e5f5]" aria-hidden="true" />
             <span className="font-display text-sm font-bold tracking-[0.2em] text-[#8df4ff]">
@@ -325,9 +325,12 @@ export function SubmitRepoView({
         </div>
 
         {/* Window Content Grid */}
-        <div className="relative grid flex-1 grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-12">
+        <div className="custom-scroll relative grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-y-auto p-4 sm:p-6 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
           {/* Left: Submission Form */}
-          <section aria-label="Add project form" className="relative z-10 flex flex-col gap-4 lg:col-span-7">
+          <section
+            aria-label="Add project form"
+            className="custom-scroll relative z-10 flex flex-col gap-4 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto lg:pr-1"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="chamfer-sm inline-flex items-center gap-2 border border-[#28e5f5]/55 bg-[#08262e] px-3.5 py-1 font-display text-xs font-semibold tracking-widest text-[#8df4ff]">
                 ADD PROJECT &amp; GUIDE
@@ -820,8 +823,11 @@ export function SubmitRepoView({
           </section>
 
           {/* Right: Community Request Queue */}
-          <section aria-label="Added projects and queue" className="relative z-10 flex flex-col gap-3.5 lg:col-span-5">
-            <div className="flex items-center justify-between gap-2">
+          <section
+            aria-label="Added projects and queue"
+            className="relative z-10 flex flex-col gap-3.5 lg:col-span-5 lg:min-h-0"
+          >
+            <div className="flex shrink-0 items-center justify-between gap-2">
               <div className="chamfer-sm inline-flex items-center gap-2 border border-[#ff7a3d]/55 bg-[#2a130f]/80 px-3.5 py-1 font-display text-xs font-semibold tracking-widest text-[#ff9c6e]">
                 PROJECTS &amp; QUEUE
               </div>
@@ -851,7 +857,7 @@ export function SubmitRepoView({
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5 border border-[#28e5f5]/25 bg-[#020a0d] px-3 py-2.5">
+            <div className="flex shrink-0 flex-col gap-1.5 border border-[#28e5f5]/25 bg-[#020a0d] px-3 py-2.5">
               <label
                 htmlFor="owner-api-key"
                 className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#7ab3bc]"
@@ -883,7 +889,7 @@ export function SubmitRepoView({
               )}
             </div>
 
-            <div className="custom-scroll flex max-h-[680px] flex-col gap-2.5 overflow-y-auto border border-[#28e5f5]/35 bg-[#031217]/95 p-3">
+            <div className="custom-scroll flex max-h-[60vh] min-h-0 flex-col gap-2.5 overflow-y-auto border border-[#28e5f5]/35 bg-[#031217]/95 p-3 lg:max-h-none lg:flex-1">
               {shownQueue.length === 0 ? (
                 <div className="px-4 py-12 text-center font-mono text-xs text-[#7ab3bc]">
                   {queueTab === 'pending'

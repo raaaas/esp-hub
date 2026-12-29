@@ -11,7 +11,7 @@ interface HistoryViewProps {
 
 export function HistoryView({items, onClear, onSelectFirmware}: HistoryViewProps) {
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+    <main className="custom-scroll mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col gap-5 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
       <div className="chamfer-lg flex flex-1 flex-col gap-5 border border-[#28e5f5]/65 bg-[#041419]/92 p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#28e5f5]/30 pb-4">
           <div>

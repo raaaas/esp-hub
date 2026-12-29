@@ -200,7 +200,7 @@ export function RepoDetailView({
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-4 px-3 py-5 sm:px-6 lg:px-8">
+    <main className="custom-scroll mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 overflow-y-auto px-3 py-5 sm:px-6 lg:px-8">
       <div className="chamfer-lg flex flex-1 flex-col border border-[#28e5f5]/75 bg-[#041419]/94 shadow-[0_0_40px_rgba(40,229,245,0.08)]">
         {/* Inner Address Bar + Repo Switcher */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#28e5f5]/45 bg-[#061f27]/95 px-4 py-2.5 sm:px-6">

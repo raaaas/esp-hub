@@ -219,7 +219,7 @@ export function FlashWorkbenchView({
   const isFtdiBoard = selectedBoard.programmingMethod === 'ftdi-cam-jumper';
 
   return (
-    <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-3.5 px-3 py-5 sm:px-6 lg:px-8">
+    <main className="custom-scroll mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-3.5 overflow-y-auto px-3 py-5 sm:px-6 lg:px-8">
       {/* Main Cyberpunk Terminal Deck */}
       <div className="chamfer-lg flex flex-1 flex-col border border-[#28e5f5]/75 bg-[#041419]/94 shadow-[0_0_38px_rgba(40,229,245,0.08)]">
         {/* Inner Address Bar + Firmware Switcher */}
