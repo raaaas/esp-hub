@@ -7,6 +7,7 @@ import {
   Copy,
   Cpu,
   ExternalLink,
+  Github,
   LayoutGrid,
   List,
   Plus,
@@ -689,25 +690,41 @@ export function SquadSelectorView({
         </div>
       </div>
 
-      {/* Bottom-right Cyberpunk keybind hints matching reference screenshot */}
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-5 px-1 font-mono text-xs text-[#ff9c6e]">
-        <span className="inline-flex items-center gap-1.5">
-          <span>Full Guide</span>
-          <span className="keycap">I</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span>Select &amp; Flash</span>
-          <span className="keycap">F</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span>Switch Node</span>
-          <span className="keycap">←</span>
-          <span className="keycap">→</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span>Request Repo</span>
-          <span className="keycap">R</span>
-        </span>
+      {/* Transparency card + bottom-right Cyberpunk keybind hints */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-1 font-mono text-xs text-[#ff9c6e]">
+        <a
+          href="https://github.com/raaaas/esp-hub"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-2 border border-[#28e5f5]/35 bg-[#031217]/90 px-3 py-1.5 text-[11px] text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:text-white"
+        >
+          <Github className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            <span className="font-semibold text-[#e0fbff]">100% transparent:</span> all code is
+            public and visible to everyone on GitHub — github.com/raaaas/esp-hub
+          </span>
+          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+        </a>
+
+        <div className="flex flex-wrap items-center justify-end gap-5">
+          <span className="inline-flex items-center gap-1.5">
+            <span>Full Guide</span>
+            <span className="keycap">I</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span>Select &amp; Flash</span>
+            <span className="keycap">F</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span>Switch Node</span>
+            <span className="keycap">←</span>
+            <span className="keycap">→</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span>Request Repo</span>
+            <span className="keycap">R</span>
+          </span>
+        </div>
       </div>
     </main>
   );
