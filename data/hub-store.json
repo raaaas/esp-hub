@@ -874,13 +874,14 @@
         ]
       },
       "marauder": {
-        "visits": 11,
+        "visits": 12,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
-          "c2dce0e685bed105705e4974"
+          "c2dce0e685bed105705e4974",
+          "a55cbb123f41830e9a3c0e9c"
         ]
       },
       "custom": {
