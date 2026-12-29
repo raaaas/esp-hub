@@ -11,6 +11,10 @@
     "xiaozhi": {
       "installs": 0,
       "votes": 1
+    },
+    "space-observatory": {
+      "installs": 0,
+      "votes": 0
     }
   },
   "submissions": [
@@ -1267,7 +1271,7 @@
         ]
       },
       "ruview": {
-        "visits": 16,
+        "visits": 18,
         "uniqueHashes": [
           "9bfabbd824bb76bfa430047f",
           "8644d0b243c3430bbabe547b",
@@ -1278,7 +1282,8 @@
           "5b2facb0c19479178d820aeb",
           "43c5ac66e2ce09336ec8686e",
           "304309a3fed9c2ab6b982831",
-          "d6e2144cf740a22240290b02"
+          "d6e2144cf740a22240290b02",
+          "57ab94822c024b8e5510f835"
         ]
       },
       "marauder": {
