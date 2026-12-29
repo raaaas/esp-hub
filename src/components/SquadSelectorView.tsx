@@ -696,14 +696,15 @@ export function SquadSelectorView({
           href="https://github.com/raaaas/esp-hub"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 border border-[#28e5f5]/35 bg-[#031217]/90 px-3 py-1.5 text-[11px] text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:text-white"
+          aria-label="View the public ESPHub source code on GitHub"
+          title="github.com/raaaas/esp-hub"
+          className="inline-flex items-center gap-2.5 border border-[#28e5f5]/35 bg-[#031217]/90 px-3 py-1.5 text-[11px] text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:text-white"
         >
-          <Github className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             <span className="font-semibold text-[#e0fbff]">100% transparent:</span> all code is
-            public and visible to everyone on GitHub — github.com/raaaas/esp-hub
+            public and visible to everyone on GitHub
           </span>
-          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <Github className="h-4 w-4 shrink-0" aria-hidden="true" />
         </a>
 
         <div className="flex flex-wrap items-center justify-end gap-5">
