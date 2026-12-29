@@ -1,11 +1,16 @@
 import {useMemo, useState} from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   ArrowUp,
+  BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
+  Cpu,
   ExternalLink,
   GitPullRequest,
   Loader2,
@@ -17,6 +22,7 @@ import type {
   EspChipFamily,
   GitHubInspectResult,
   RepoCategory,
+  RepoDossier,
   RepoSubmission,
 } from '../types/firmware';
 import {
@@ -28,6 +34,7 @@ import {
   validateRepoRequest,
   type RepoRequestDraft,
 } from '../utils/hubUtils';
+import {parseBulletLines, parseStepLines, sanitizeCustomDossier} from '../utils/repoDocs';
 
 interface SubmitRepoViewProps {
   submissions: RepoSubmission[];
@@ -46,10 +53,14 @@ interface SubmitRepoViewProps {
     license?: string;
     submitterHandle: string;
     notes: string;
+    approveImmediately?: boolean;
+    dossier?: Partial<RepoDossier>;
   }) => Promise<{ok: boolean; error?: string}>;
   onVoteRequest: (id: string) => void;
   onApproveRequest: (id: string) => Promise<void>;
   onInstallApproved: (repoSlug: string) => void;
+  onOpenGuide: (fwId: string) => void;
+  onBackToNetwork: () => void;
 }
 
 const INITIAL_DRAFT: RepoRequestDraft = {
@@ -64,6 +75,30 @@ const INITIAL_DRAFT: RepoRequestDraft = {
   notes: '',
 };
 
+interface GuideDraft {
+  plainSummary: string;
+  oneLineNot: string;
+  isLines: string;
+  isNotLines: string;
+  needsExtraHardware: string;
+  howItWorksLines: string;
+  bestForLines: string;
+  skipIfLines: string;
+  legalOrSafetyNote: string;
+}
+
+const INITIAL_GUIDE: GuideDraft = {
+  plainSummary: '',
+  oneLineNot: '',
+  isLines: '',
+  isNotLines: '',
+  needsExtraHardware: '',
+  howItWorksLines: '',
+  bestForLines: '',
+  skipIfLines: '',
+  legalOrSafetyNote: '',
+};
+
 const OFFSET_PRESETS = ['0x0', '0x1000', '0x10000', '0x20000'];
 
 export function SubmitRepoView({
@@ -73,18 +108,25 @@ export function SubmitRepoView({
   onVoteRequest,
   onApproveRequest,
   onInstallApproved,
+  onOpenGuide,
+  onBackToNetwork,
 }: SubmitRepoViewProps) {
   const [draft, setDraft] = useState<RepoRequestDraft>(INITIAL_DRAFT);
+  const [guide, setGuide] = useState<GuideDraft>(INITIAL_GUIDE);
+  const [showMoreGuide, setShowMoreGuide] = useState(false);
+  const [approveImmediately, setApproveImmediately] = useState(true);
   const [errors, setErrors] = useState<ReturnType<typeof validateRepoRequest>['errors']>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<{message: string; fwId: string | null} | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [inspecting, setInspecting] = useState(false);
   const [inspectError, setInspectError] = useState<string | null>(null);
   const [inspected, setInspected] = useState<GitHubInspectResult | null>(null);
 
-  const [queueTab, setQueueTab] = useState<'pending' | 'approved'>('pending');
+  const [queueTab, setQueueTab] = useState<'pending' | 'approved'>(() =>
+    submissions.some((s) => s.status === 'approved') ? 'approved' : 'pending',
+  );
   const [copiedJson, setCopiedJson] = useState(false);
 
   const votedSet = useMemo(() => new Set(votedRequestIds), [votedRequestIds]);
@@ -125,7 +167,7 @@ export function SubmitRepoView({
         chips: data.detectedChips.length > 0 ? data.detectedChips : prev.chips,
       }));
     } catch {
-      setInspectError('Unable to reach GitHub API right now. You can still fill the details manually.');
+      setInspectError('Unable to reach GitHub API right now. You can still fill details manually.');
       setInspected(null);
     } finally {
       setInspecting(false);
@@ -150,6 +192,19 @@ export function SubmitRepoView({
     setErrors(validation.errors);
     if (!validation.ok || !validation.repoSlug) return;
 
+    const dossier = sanitizeCustomDossier({
+      plainSummary: guide.plainSummary,
+      oneLineNot: guide.oneLineNot,
+      isList: parseBulletLines(guide.isLines),
+      isNotList: parseBulletLines(guide.isNotLines),
+      needsExtraHardware: guide.needsExtraHardware,
+      howItWorks: parseStepLines(guide.howItWorksLines),
+      bestFor: parseBulletLines(guide.bestForLines, 8, 220),
+      skipIf: parseBulletLines(guide.skipIfLines, 8, 220),
+      legalOrSafetyNote: guide.legalOrSafetyNote,
+    });
+
+    const fwId = slugifyRepoId(validation.repoSlug);
     setIsSubmitting(true);
     const result = await onSubmitRequest({
       repo: validation.repoSlug,
@@ -165,17 +220,26 @@ export function SubmitRepoView({
       license: inspected?.license ?? undefined,
       submitterHandle: draft.submitterHandle.trim() || '@community',
       notes: draft.notes.trim(),
+      approveImmediately,
+      dossier,
     });
     setIsSubmitting(false);
 
     if (!result.ok) {
-      setSubmitError(result.error || 'Could not save repo request.');
+      setSubmitError(result.error || 'Could not save project.');
       return;
     }
 
-    setSubmitSuccess(`${validation.repoSlug} added to the community request queue.`);
-    setQueueTab('pending');
+    setSubmitSuccess({
+      message: approveImmediately
+        ? `${draft.name.trim()} is live in the catalog with its guide page.`
+        : `${validation.repoSlug} added to the review queue.`,
+      fwId: approveImmediately ? fwId : null,
+    });
+    setQueueTab(approveImmediately ? 'approved' : 'pending');
     setDraft(INITIAL_DRAFT);
+    setGuide(INITIAL_GUIDE);
+    setShowMoreGuide(false);
     setInspected(null);
     setErrors({});
   };
@@ -211,356 +275,573 @@ export function SubmitRepoView({
   const shownQueue = queueTab === 'pending' ? pendingItems : approvedItems;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1380px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      {/* Header */}
-      <section className="flex flex-col gap-2 border-b border-[#28e5f5]/25 pb-5">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#e8fcff] sm:text-4xl">
-          Request &amp; Submit a Repository
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[#9ad5de]">
-          Propose any open-source ESP32 GitHub repo to join the ESPDeck Hub. Paste a URL to pull release metadata automatically, vote on community requests, or approve listings directly into your hub.
-        </p>
-      </section>
+    <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-between gap-4 px-3 py-5 sm:px-6 lg:px-8">
+      {/* Unified CRT Keystone Intranet Window */}
+      <div className="chamfer-lg relative flex flex-1 flex-col border border-[#28e5f5]/75 bg-[#041419]/92 shadow-[0_0_40px_rgba(40,229,245,0.09)]">
+        {/* Internal Terminal Address Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#28e5f5]/45 bg-[#061f27]/95 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Cpu className="h-4 w-4 text-[#28e5f5]" aria-hidden="true" />
+            <span className="font-display text-sm font-bold tracking-[0.2em] text-[#8df4ff]">
+              ESPDECK
+            </span>
+          </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Submission Form */}
-        <section
-          aria-label="Submit repository form"
-          className="chamfer-lg flex flex-col gap-5 border border-[#28e5f5]/45 bg-[#041419]/92 p-5 lg:col-span-7 sm:p-6"
-        >
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-            {/* Repo URL + Live Inspect */}
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="repo-input" className="font-display text-xs font-semibold text-[#8df4ff]">
-                GitHub repository URL or owner/repo
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  id="repo-input"
-                  type="text"
-                  value={draft.repoInput}
-                  onChange={(e) => {
-                    setDraft((p) => ({...p, repoInput: e.target.value}));
-                    if (errors.repoInput) setErrors((p) => ({...p, repoInput: undefined}));
-                  }}
-                  placeholder="https://github.com/Aircoookie/WLED or owner/repo"
-                  className="flex-1 border border-[#28e5f5]/35 bg-[#031015] px-3.5 py-2.5 font-mono text-xs text-[#e8fcff] placeholder-[#5a9aa3] outline-none focus:border-[#28e5f5]"
-                />
-                <button
-                  type="button"
-                  onClick={handleInspect}
-                  disabled={inspecting}
-                  className="inline-flex items-center justify-center gap-2 border border-[#28e5f5]/60 bg-[#072129] px-4 py-2.5 font-mono text-xs font-semibold text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:bg-[#0b313c] disabled:opacity-50 cursor-pointer whitespace-nowrap"
-                >
-                  {inspecting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>{inspecting ? 'Inspecting…' : 'Inspect GitHub'}</span>
-                </button>
+          <div className="min-w-[180px] flex-1 max-w-2xl border border-[#28e5f5]/40 bg-[#07262e]/85 px-3 py-1 font-mono text-xs text-[#8df4ff] truncate">
+            NETDRV://ESP32/ADD-PROJECT
+          </div>
+
+          <button
+            type="button"
+            onClick={onBackToNetwork}
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-[#8df4ff] hover:text-[#28e5f5] cursor-pointer whitespace-nowrap"
+          >
+            <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+            <span>BACK TO NODES</span>
+          </button>
+        </div>
+
+        {/* Window Content Grid */}
+        <div className="relative grid flex-1 grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-12">
+          {/* Left: Submission Form */}
+          <section aria-label="Add project form" className="relative z-10 flex flex-col gap-4 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="chamfer-sm inline-flex items-center gap-2 border border-[#28e5f5]/55 bg-[#08262e] px-3.5 py-1 font-display text-xs font-semibold tracking-widest text-[#8df4ff]">
+                ADD PROJECT &amp; GUIDE
               </div>
-              {errors.repoInput && (
-                <p className="text-xs text-[#ff7a77]" role="alert">
-                  {errors.repoInput}
-                </p>
-              )}
-              {inspectError && (
-                <p className="flex items-start gap-1.5 text-xs text-[#fbbf24]">
-                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{inspectError}</span>
-                </p>
-              )}
-              {inspected && (
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border border-[#4ade80]/40 bg-[#061c12] px-3 py-2 font-mono text-xs text-[#bbf7d0]">
-                  <span>
-                    Loaded {inspected.repo} · {formatCompactCount(inspected.stars)} stars ·{' '}
-                    {inspected.latestTag ?? 'no release'} · {inspected.binAssets.length} asset
-                    {inspected.binAssets.length === 1 ? '' : 's'}
-                  </span>
-                  <span className="text-[#4ade80]">
-                    {inspected.hasMergedBin ? 'Ready .bin found' : 'No .bin asset'}
+              <span className="hidden font-mono text-[11px] text-[#6dbcc6] sm:inline">
+                Write what it is &amp; what it is not right here
+              </span>
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              className="flex flex-col gap-3.5 border border-[#28e5f5]/35 bg-[#031217]/95 p-4 sm:p-5"
+              noValidate
+            >
+              {/* Repo URL + Live Inspect */}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="repo-input" className="font-mono text-[11px] text-[#8df4ff]">
+                  GitHub Repository URL or owner/repo
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id="repo-input"
+                    type="text"
+                    value={draft.repoInput}
+                    onChange={(e) => {
+                      setDraft((p) => ({...p, repoInput: e.target.value}));
+                      if (errors.repoInput) setErrors((p) => ({...p, repoInput: undefined}));
+                    }}
+                    placeholder="https://github.com/Aircoookie/WLED or owner/repo"
+                    className="flex-1 border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 font-mono text-xs text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleInspect}
+                    disabled={inspecting}
+                    className="chamfer-sm inline-flex items-center justify-center gap-1.5 border border-[#28e5f5]/65 bg-[#08262e] px-4 py-2 font-mono text-xs font-semibold text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:bg-[#0d3540] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  >
+                    {inspecting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{inspecting ? 'Inspecting…' : 'Inspect'}</span>
+                  </button>
+                </div>
+                {errors.repoInput && (
+                  <p className="font-mono text-[11px] text-[#ff7a77]" role="alert">
+                    {errors.repoInput}
+                  </p>
+                )}
+                {inspectError && (
+                  <p className="flex items-start gap-1.5 font-mono text-[11px] text-[#fbbf24]">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{inspectError}</span>
+                  </p>
+                )}
+                {inspected && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border border-[#4ade80]/45 bg-[#061c12] px-3 py-1.5 font-mono text-[11px] text-[#bbf7d0]">
+                    <span>
+                      {inspected.repo} · {formatCompactCount(inspected.stars)} ★ ·{' '}
+                      {inspected.latestTag ?? 'no release'} · {inspected.binAssets.length} asset
+                      {inspected.binAssets.length === 1 ? '' : 's'}
+                    </span>
+                    <span className="text-[#4ade80]">
+                      {inspected.hasMergedBin ? 'Ready .bin' : 'No .bin'}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Name & Category */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="repo-name" className="font-mono text-[11px] text-[#8df4ff]">
+                    Project Name
+                  </label>
+                  <input
+                    id="repo-name"
+                    type="text"
+                    value={draft.name}
+                    onChange={(e) => {
+                      setDraft((p) => ({...p, name: e.target.value}));
+                      if (errors.name) setErrors((p) => ({...p, name: undefined}));
+                    }}
+                    placeholder="e.g. WLED"
+                    className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 text-sm text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                  />
+                  {errors.name && (
+                    <p className="font-mono text-[11px] text-[#ff7a77]" role="alert">
+                      {errors.name}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="repo-category" className="font-mono text-[11px] text-[#8df4ff]">
+                    Category
+                  </label>
+                  <select
+                    id="repo-category"
+                    value={draft.category}
+                    onChange={(e) => setDraft((p) => ({...p, category: e.target.value as RepoCategory}))}
+                    className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 text-sm text-[#e8fcff] outline-none focus:border-[#28e5f5] cursor-pointer"
+                  >
+                    {(Object.keys(REPO_CATEGORY_LABELS) as RepoCategory[]).map((key) => (
+                      <option key={key} value={key}>
+                        {REPO_CATEGORY_LABELS[key]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Tagline */}
+              <div className="flex flex-col gap-1">
+                <label htmlFor="repo-tagline" className="font-mono text-[11px] text-[#8df4ff]">
+                  Short Summary
+                </label>
+                <input
+                  id="repo-tagline"
+                  type="text"
+                  value={draft.tagline}
+                  onChange={(e) => {
+                    setDraft((p) => ({...p, tagline: e.target.value}));
+                    if (errors.tagline) setErrors((p) => ({...p, tagline: undefined}));
+                  }}
+                  placeholder="One-line summary of what this ESP32 firmware does"
+                  className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 text-sm text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                />
+                {errors.tagline && (
+                  <p className="font-mono text-[11px] text-[#ff7a77]" role="alert">
+                    {errors.tagline}
+                  </p>
+                )}
+              </div>
+
+              {/* Compatible Chips */}
+              <div className="flex flex-col gap-1.5">
+                <span className="font-mono text-[11px] text-[#8df4ff]">Compatible Chips</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {ALL_ESP_CHIPS.map((chip) => {
+                    const active = draft.chips.includes(chip);
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => toggleChip(chip)}
+                        aria-pressed={active}
+                        className={`border px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer ${
+                          active
+                            ? 'border-[#28e5f5] bg-[#28e5f5]/20 text-[#8df4ff]'
+                            : 'border-[#28e5f5]/25 bg-[#020a0d] text-[#7ab3bc] hover:border-[#28e5f5]/60'
+                        }`}
+                      >
+                        {chip}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.chips && (
+                  <p className="font-mono text-[11px] text-[#ff7a77]" role="alert">
+                    {errors.chips}
+                  </p>
+                )}
+              </div>
+
+              {/* Offset, Baud, Handle */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="repo-offset" className="font-mono text-[11px] text-[#8df4ff]">
+                    Default Offset
+                  </label>
+                  <input
+                    id="repo-offset"
+                    type="text"
+                    value={draft.defaultOffset}
+                    onChange={(e) => {
+                      setDraft((p) => ({...p, defaultOffset: e.target.value}));
+                      if (errors.defaultOffset) setErrors((p) => ({...p, defaultOffset: undefined}));
+                    }}
+                    list="offset-presets"
+                    className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-1.5 font-mono text-xs text-[#e8fcff] outline-none focus:border-[#28e5f5]"
+                  />
+                  <datalist id="offset-presets">
+                    {OFFSET_PRESETS.map((o) => (
+                      <option key={o} value={o} />
+                    ))}
+                  </datalist>
+                  {errors.defaultOffset && (
+                    <p className="font-mono text-[11px] text-[#ff7a77]" role="alert">
+                      {errors.defaultOffset}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="repo-baud" className="font-mono text-[11px] text-[#8df4ff]">
+                    Default Baud
+                  </label>
+                  <select
+                    id="repo-baud"
+                    value={draft.defaultBaud}
+                    onChange={(e) => setDraft((p) => ({...p, defaultBaud: Number(e.target.value)}))}
+                    className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-1.5 font-mono text-xs text-[#e8fcff] outline-none focus:border-[#28e5f5] cursor-pointer"
+                  >
+                    {BAUD_RATES.map((rate) => (
+                      <option key={rate} value={rate}>
+                        {rate}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="repo-handle" className="font-mono text-[11px] text-[#8df4ff]">
+                    Handle (Optional)
+                  </label>
+                  <input
+                    id="repo-handle"
+                    type="text"
+                    value={draft.submitterHandle}
+                    onChange={(e) => setDraft((p) => ({...p, submitterHandle: e.target.value}))}
+                    placeholder="@yourname"
+                    className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-1.5 font-mono text-xs text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="repo-notes" className="font-mono text-[11px] text-[#8df4ff]">
+                  Flash Notes (Optional)
+                </label>
+                <textarea
+                  id="repo-notes"
+                  rows={2}
+                  value={draft.notes}
+                  onChange={(e) => setDraft((p) => ({...p, notes: e.target.value}))}
+                  placeholder="Binary filename hints, wiring notes, or BOOT button quirks."
+                  className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                />
+              </div>
+
+              {/* Project Explanation (What It Is / What It Is Not) */}
+              <div className="flex flex-col gap-3 border-t border-[#28e5f5]/25 pt-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="h-3.5 w-3.5 text-[#28e5f5]" aria-hidden="true" />
+                    <span className="font-display text-xs font-bold tracking-wider text-[#e8fcff]">
+                      PROJECT EXPLANATION (WHAT IT IS &amp; IS NOT)
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-[#6dbcc6]">
+                    Shown on its dedicated guide page
                   </span>
                 </div>
-              )}
-            </div>
 
-            {/* Name & Category */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="repo-name" className="font-display text-xs font-semibold text-[#8df4ff]">
-                  Project name
-                </label>
-                <input
-                  id="repo-name"
-                  type="text"
-                  value={draft.name}
-                  onChange={(e) => {
-                    setDraft((p) => ({...p, name: e.target.value}));
-                    if (errors.name) setErrors((p) => ({...p, name: undefined}));
-                  }}
-                  placeholder="e.g. WLED"
-                  className="border border-[#28e5f5]/35 bg-[#031015] px-3.5 py-2 text-sm text-[#e8fcff] placeholder-[#5a9aa3] outline-none focus:border-[#28e5f5]"
-                />
-                {errors.name && (
-                  <p className="text-xs text-[#ff7a77]" role="alert">
-                    {errors.name}
-                  </p>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="guide-summary" className="font-mono text-[11px] text-[#8df4ff]">
+                    Plain-English Overview
+                  </label>
+                  <textarea
+                    id="guide-summary"
+                    rows={2}
+                    value={guide.plainSummary}
+                    onChange={(e) => setGuide((p) => ({...p, plainSummary: e.target.value}))}
+                    placeholder="What does this project actually do when you flash it onto a board?"
+                    className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="guide-caveat" className="font-mono text-[11px] text-[#ff9c6e]">
+                    Bottom-line Caveat (one blunt sentence on what it is NOT)
+                  </label>
+                  <input
+                    id="guide-caveat"
+                    type="text"
+                    value={guide.oneLineNot}
+                    onChange={(e) => setGuide((p) => ({...p, oneLineNot: e.target.value}))}
+                    placeholder="e.g. Not a Wi-Fi router; only controls addressable LED strips on your local network."
+                    className="border border-[#ff7a3d]/35 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] placeholder-[#7f6a60] outline-none focus:border-[#ff7a3d]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="guide-is" className="font-mono text-[11px] text-[#86efac]">
+                      What It IS (one per line)
+                    </label>
+                    <textarea
+                      id="guide-is"
+                      rows={3}
+                      value={guide.isLines}
+                      onChange={(e) => setGuide((p) => ({...p, isLines: e.target.value}))}
+                      placeholder={'A local web UI for LED animations\nWorks with Home Assistant'}
+                      className="border border-[#4ade80]/35 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] placeholder-[#587c66] outline-none focus:border-[#4ade80]"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="guide-is-not" className="font-mono text-[11px] text-[#ff9c6e]">
+                      What It Is NOT (one per line)
+                    </label>
+                    <textarea
+                      id="guide-is-not"
+                      rows={3}
+                      value={guide.isNotLines}
+                      onChange={(e) => setGuide((p) => ({...p, isNotLines: e.target.value}))}
+                      placeholder={'Not a cloud smart-home hub\nNot able to power long strips via USB'}
+                      className="border border-[#ff7a3d]/35 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] placeholder-[#7f6a60] outline-none focus:border-[#ff7a3d]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="guide-hw" className="font-mono text-[11px] text-[#8df4ff]">
+                    Extra Hardware Needed (Optional)
+                  </label>
+                  <input
+                    id="guide-hw"
+                    type="text"
+                    value={guide.needsExtraHardware}
+                    onChange={(e) => setGuide((p) => ({...p, needsExtraHardware: e.target.value}))}
+                    placeholder="e.g. Bare ESP32 boots fine; add a WS2812B strip and 5V supply for real use."
+                    className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMoreGuide((v) => !v)}
+                  className="inline-flex w-fit items-center gap-1.5 font-mono text-[11px] text-[#7adbe6] hover:text-[#e8fcff] cursor-pointer"
+                >
+                  {showMoreGuide ? (
+                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {showMoreGuide
+                      ? 'Hide optional details'
+                      : 'Add how it works, best for / skip if, safety note'}
+                  </span>
+                </button>
+
+                {showMoreGuide && (
+                  <div className="flex flex-col gap-3 border border-[#28e5f5]/20 bg-[#020c10] p-3">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="guide-steps" className="font-mono text-[11px] text-[#8df4ff]">
+                        How It Works (one step per line — &ldquo;Title: detail&rdquo;)
+                      </label>
+                      <textarea
+                        id="guide-steps"
+                        rows={3}
+                        value={guide.howItWorksLines}
+                        onChange={(e) => setGuide((p) => ({...p, howItWorksLines: e.target.value}))}
+                        placeholder={'Join hotspot: Connect to the setup AP after first boot.\nSave config: Pick your LED pin and Wi-Fi credentials.'}
+                        className="border border-[#28e5f5]/30 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor="guide-best" className="font-mono text-[11px] text-[#86efac]">
+                          Best For (one per line)
+                        </label>
+                        <textarea
+                          id="guide-best"
+                          rows={2}
+                          value={guide.bestForLines}
+                          onChange={(e) => setGuide((p) => ({...p, bestForLines: e.target.value}))}
+                          className="border border-[#28e5f5]/30 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] outline-none focus:border-[#28e5f5]"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor="guide-skip" className="font-mono text-[11px] text-[#ff9c6e]">
+                          Skip It If (one per line)
+                        </label>
+                        <textarea
+                          id="guide-skip"
+                          rows={2}
+                          value={guide.skipIfLines}
+                          onChange={(e) => setGuide((p) => ({...p, skipIfLines: e.target.value}))}
+                          className="border border-[#28e5f5]/30 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] outline-none focus:border-[#28e5f5]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="guide-safety" className="font-mono text-[11px] text-[#fcd34d]">
+                        Safety or Legal Note
+                      </label>
+                      <input
+                        id="guide-safety"
+                        type="text"
+                        value={guide.legalOrSafetyNote}
+                        onChange={(e) => setGuide((p) => ({...p, legalOrSafetyNote: e.target.value}))}
+                        placeholder="Optional wiring, RF, or regulatory warning."
+                        className="border border-[#fbbf24]/30 bg-[#020a0d] px-3 py-2 text-xs text-[#e8fcff] placeholder-[#7d7351] outline-none focus:border-[#fbbf24]"
+                      />
+                    </div>
+                  </div>
                 )}
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="repo-category" className="font-display text-xs font-semibold text-[#8df4ff]">
-                  Category
-                </label>
-                <select
-                  id="repo-category"
-                  value={draft.category}
-                  onChange={(e) => setDraft((p) => ({...p, category: e.target.value as RepoCategory}))}
-                  className="border border-[#28e5f5]/35 bg-[#031015] px-3.5 py-2 text-sm text-[#e8fcff] outline-none focus:border-[#28e5f5] cursor-pointer"
-                >
-                  {(Object.keys(REPO_CATEGORY_LABELS) as RepoCategory[]).map((key) => (
-                    <option key={key} value={key}>
-                      {REPO_CATEGORY_LABELS[key]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Tagline */}
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="repo-tagline" className="font-display text-xs font-semibold text-[#8df4ff]">
-                Short summary
+              <label className="flex items-start gap-2.5 border border-[#28e5f5]/25 bg-[#020c10] px-3 py-2.5 text-xs text-[#c8f5fb] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={approveImmediately}
+                  onChange={(e) => setApproveImmediately(e.target.checked)}
+                  className="mt-0.5 h-3.5 w-3.5 accent-[#28e5f5]"
+                />
+                <span>
+                  Publish straight to the Network catalog and create its guide page immediately
+                </span>
               </label>
-              <input
-                id="repo-tagline"
-                type="text"
-                value={draft.tagline}
-                onChange={(e) => {
-                  setDraft((p) => ({...p, tagline: e.target.value}));
-                  if (errors.tagline) setErrors((p) => ({...p, tagline: undefined}));
-                }}
-                placeholder="One-line explanation of what this firmware does on an ESP32"
-                className="border border-[#28e5f5]/35 bg-[#031015] px-3.5 py-2 text-sm text-[#e8fcff] placeholder-[#5a9aa3] outline-none focus:border-[#28e5f5]"
-              />
-              {errors.tagline && (
-                <p className="text-xs text-[#ff7a77]" role="alert">
-                  {errors.tagline}
-                </p>
-              )}
-            </div>
 
-            {/* Compatible Chips */}
-            <div className="flex flex-col gap-1.5">
-              <span className="font-display text-xs font-semibold text-[#8df4ff]">
-                Compatible ESP32 chips
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {ALL_ESP_CHIPS.map((chip) => {
-                  const active = draft.chips.includes(chip);
-                  return (
+              {submitError && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 border border-[#ff3e3a]/55 bg-[#2a1010] px-3 py-2 text-xs text-[#ffb4b2]"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
+              {submitSuccess && (
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-2 border border-[#4ade80]/55 bg-[#071f14] px-3 py-2 text-xs text-[#bbf7d0]"
+                >
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{submitSuccess.message}</span>
+                  </div>
+                  {submitSuccess.fwId && (
                     <button
-                      key={chip}
                       type="button"
-                      onClick={() => toggleChip(chip)}
-                      aria-pressed={active}
-                      className={`border px-2.5 py-1.5 font-mono text-xs transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[#28e5f5] bg-[#28e5f5]/20 text-[#8df4ff]'
-                          : 'border-[#28e5f5]/25 bg-[#031015] text-[#8bc9d1] hover:border-[#28e5f5]/60'
-                      }`}
+                      onClick={() => onOpenGuide(submitSuccess.fwId!)}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#4ade80] underline underline-offset-4 hover:text-white cursor-pointer"
                     >
-                      {chip}
+                      <span>Open Guide Page</span>
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </button>
-                  );
-                })}
-              </div>
-              {errors.chips && (
-                <p className="text-xs text-[#ff7a77]" role="alert">
-                  {errors.chips}
-                </p>
+                  )}
+                </div>
               )}
-            </div>
 
-            {/* Flash Offset, Baud & Submitter Handle */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="repo-offset" className="font-display text-xs font-semibold text-[#8df4ff]">
-                  Default offset
-                </label>
-                <input
-                  id="repo-offset"
-                  type="text"
-                  value={draft.defaultOffset}
-                  onChange={(e) => {
-                    setDraft((p) => ({...p, defaultOffset: e.target.value}));
-                    if (errors.defaultOffset) setErrors((p) => ({...p, defaultOffset: undefined}));
-                  }}
-                  list="offset-presets"
-                  className="border border-[#28e5f5]/35 bg-[#031015] px-3 py-2 font-mono text-xs text-[#e8fcff] outline-none focus:border-[#28e5f5]"
-                />
-                <datalist id="offset-presets">
-                  {OFFSET_PRESETS.map((o) => (
-                    <option key={o} value={o} />
-                  ))}
-                </datalist>
-                {errors.defaultOffset && (
-                  <p className="text-xs text-[#ff7a77]" role="alert">
-                    {errors.defaultOffset}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="repo-baud" className="font-display text-xs font-semibold text-[#8df4ff]">
-                  Default baud
-                </label>
-                <select
-                  id="repo-baud"
-                  value={draft.defaultBaud}
-                  onChange={(e) => setDraft((p) => ({...p, defaultBaud: Number(e.target.value)}))}
-                  className="border border-[#28e5f5]/35 bg-[#031015] px-3 py-2 font-mono text-xs text-[#e8fcff] outline-none focus:border-[#28e5f5] cursor-pointer"
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#28e5f5]/20 pt-3">
+                <button
+                  type="button"
+                  onClick={copyManifest}
+                  className="chamfer-sm inline-flex items-center gap-1.5 border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 font-mono text-[11px] text-[#c8f5fb] hover:border-[#28e5f5] cursor-pointer"
                 >
-                  {BAUD_RATES.map((rate) => (
-                    <option key={rate} value={rate}>
-                      {rate}
-                    </option>
-                  ))}
-                </select>
+                  {copiedJson ? (
+                    <Check className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{copiedJson ? 'Copied espdeck.json' : 'Copy espdeck.json'}</span>
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="chamfer-sm inline-flex items-center gap-2 border border-[#28e5f5] bg-[#28e5f5] px-5 py-2.5 font-display text-xs font-bold tracking-wider text-[#021217] transition-all hover:bg-[#8df4ff] disabled:opacity-50 cursor-pointer"
+                >
+                  <GitPullRequest className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {isSubmitting
+                      ? 'Saving…'
+                      : approveImmediately
+                        ? 'Add Project'
+                        : 'Submit Request'}
+                  </span>
+                </button>
               </div>
+            </form>
+          </section>
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="repo-handle" className="font-display text-xs font-semibold text-[#8df4ff]">
-                  Your handle (optional)
-                </label>
-                <input
-                  id="repo-handle"
-                  type="text"
-                  value={draft.submitterHandle}
-                  onChange={(e) => setDraft((p) => ({...p, submitterHandle: e.target.value}))}
-                  placeholder="@yourname"
-                  className="border border-[#28e5f5]/35 bg-[#031015] px-3 py-2 font-mono text-xs text-[#e8fcff] placeholder-[#5a9aa3] outline-none focus:border-[#28e5f5]"
-                />
+          {/* Right: Community Request Queue */}
+          <section aria-label="Added projects and queue" className="relative z-10 flex flex-col gap-3.5 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="chamfer-sm inline-flex items-center gap-2 border border-[#ff7a3d]/55 bg-[#2a130f]/80 px-3.5 py-1 font-display text-xs font-semibold tracking-widest text-[#ff9c6e]">
+                PROJECTS &amp; QUEUE
               </div>
-            </div>
-
-            {/* Notes */}
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="repo-notes" className="font-display text-xs font-semibold text-[#8df4ff]">
-                Flashing notes or board hints (optional)
-              </label>
-              <textarea
-                id="repo-notes"
-                rows={2}
-                value={draft.notes}
-                onChange={(e) => setDraft((p) => ({...p, notes: e.target.value}))}
-                placeholder="Mention merged binary filenames, required antennas, or BOOT button quirks."
-                className="border border-[#28e5f5]/35 bg-[#031015] px-3.5 py-2 text-xs text-[#e8fcff] placeholder-[#5a9aa3] outline-none focus:border-[#28e5f5]"
-              />
-            </div>
-
-            {submitError && (
-              <div
-                role="alert"
-                className="flex items-center gap-2 border border-[#ff3e3a]/55 bg-[#2a1010] px-3.5 py-2.5 text-xs text-[#ffb4b2]"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{submitError}</span>
-              </div>
-            )}
-
-            {submitSuccess && (
-              <div
-                role="status"
-                className="flex items-center gap-2 border border-[#4ade80]/55 bg-[#071f14] px-3.5 py-2.5 text-xs text-[#bbf7d0]"
-              >
-                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{submitSuccess}</span>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#28e5f5]/20 pt-4">
-              <button
-                type="button"
-                onClick={copyManifest}
-                className="inline-flex items-center gap-1.5 border border-[#28e5f5]/35 bg-[#031015] px-3 py-2 font-mono text-xs text-[#c8f5fb] hover:border-[#28e5f5] cursor-pointer"
-              >
-                {copiedJson ? (
-                  <Check className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{copiedJson ? 'Copied espdeck.json' : 'Copy espdeck.json'}</span>
-              </button>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="chamfer-sm inline-flex items-center gap-2 border border-[#28e5f5] bg-[#28e5f5] px-5 py-2.5 font-display text-xs font-bold tracking-wider text-[#021217] transition-all hover:bg-[#8df4ff] disabled:opacity-50 cursor-pointer"
-              >
-                <GitPullRequest className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{isSubmitting ? 'Submitting…' : 'Submit Request'}</span>
-              </button>
-            </div>
-          </form>
-        </section>
-
-        {/* Right: Community Request Queue */}
-        <section
-          aria-label="Community request queue"
-          className="flex flex-col gap-4 lg:col-span-5"
-        >
-          <div className="chamfer-lg flex flex-1 flex-col border border-[#28e5f5]/38 bg-[#041419]/92">
-            <div className="flex items-center justify-between gap-2 border-b border-[#28e5f5]/25 px-4 pt-3.5 pb-0">
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 font-mono text-[11px]">
                 <button
                   type="button"
                   onClick={() => setQueueTab('pending')}
-                  className={`relative px-3 pb-3 text-xs font-semibold transition-colors cursor-pointer ${
-                    queueTab === 'pending' ? 'text-[#8df4ff]' : 'text-[#72bec9] hover:text-white'
+                  className={`border px-2.5 py-1 transition-colors cursor-pointer ${
+                    queueTab === 'pending'
+                      ? 'border-[#28e5f5] bg-[#08262e] text-[#8df4ff]'
+                      : 'border-[#28e5f5]/25 bg-[#020a0d] text-[#6dbcc6] hover:text-white'
                   }`}
                 >
                   Pending ({pendingItems.length})
-                  {queueTab === 'pending' && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#28e5f5]"
-                    />
-                  )}
                 </button>
                 <button
                   type="button"
                   onClick={() => setQueueTab('approved')}
-                  className={`relative px-3 pb-3 text-xs font-semibold transition-colors cursor-pointer ${
-                    queueTab === 'approved' ? 'text-[#8df4ff]' : 'text-[#72bec9] hover:text-white'
+                  className={`border px-2.5 py-1 transition-colors cursor-pointer ${
+                    queueTab === 'approved'
+                      ? 'border-[#4ade80] bg-[#072115] text-[#86efac]'
+                      : 'border-[#28e5f5]/25 bg-[#020a0d] text-[#6dbcc6] hover:text-white'
                   }`}
                 >
-                  Added to Hub ({approvedItems.length})
-                  {queueTab === 'approved' && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#28e5f5]"
-                    />
-                  )}
+                  Added ({approvedItems.length})
                 </button>
               </div>
-              <span className="pb-3 font-mono text-[11px] text-[#66b2bd]">Vote to prioritize</span>
             </div>
 
-            <div className="flex flex-1 flex-col divide-y divide-[#28e5f5]/15">
+            <div className="custom-scroll flex max-h-[680px] flex-col gap-2.5 overflow-y-auto border border-[#28e5f5]/35 bg-[#031217]/95 p-3">
               {shownQueue.length === 0 ? (
-                <div className="px-5 py-12 text-center text-xs text-[#7ab3bc]">
+                <div className="px-4 py-12 text-center font-mono text-xs text-[#7ab3bc]">
                   {queueTab === 'pending'
-                    ? 'No pending requests right now. Submit a GitHub repo on the left to start.'
-                    : 'No community repos approved yet. Click "Add to Hub" on any pending request.'}
+                    ? 'No pending requests. Uncheck immediate publish to queue an item.'
+                    : 'No custom projects added yet. Add one on the left with its explanation.'}
                 </div>
               ) : (
                 shownQueue.map((item) => {
                   const voted = votedSet.has(item.id);
+                  const fwId = slugifyRepoId(item.repo);
+                  const hasCustomGuide = Boolean(
+                    item.dossier &&
+                      (item.dossier.plainSummary ||
+                        item.dossier.isList?.length ||
+                        item.dossier.isNotList?.length),
+                  );
                   return (
-                    <article key={item.id} className="flex flex-col gap-2.5 p-4">
-                      <div className="flex items-start justify-between gap-3">
+                    <article
+                      key={item.id}
+                      className="flex flex-col gap-2 border border-[#28e5f5]/25 bg-[#020b0e]/92 p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             <h3 className="font-display text-sm font-bold text-[#e8fcff]">
@@ -586,7 +867,7 @@ export function SubmitRepoView({
                           onClick={() => onVoteRequest(item.id)}
                           aria-pressed={voted}
                           aria-label={`${voted ? 'Remove vote from' : 'Upvote'} request ${item.name}`}
-                          className={`inline-flex shrink-0 flex-col items-center border px-2.5 py-1 font-mono text-xs tabular-nums transition-colors cursor-pointer ${
+                          className={`chamfer-sm inline-flex shrink-0 flex-col items-center border px-2 py-1 font-mono text-[11px] tabular-nums transition-colors cursor-pointer ${
                             voted
                               ? 'border-[#28e5f5] bg-[#28e5f5]/18 text-[#8df4ff]'
                               : 'border-[#28e5f5]/25 bg-[#031015] text-[#a8dce4] hover:border-[#28e5f5]'
@@ -597,10 +878,16 @@ export function SubmitRepoView({
                         </button>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#66b2bd] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-2 font-mono text-[10px] text-[#66b2bd] tabular-nums">
                         <span>{REPO_CATEGORY_LABELS[item.category]}</span>
                         <span aria-hidden="true">·</span>
                         <span>{item.chips.slice(0, 3).join(' / ')}</span>
+                        {hasCustomGuide && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-[#86efac]">Guide included</span>
+                          </>
+                        )}
                         {item.stars !== undefined && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -610,31 +897,39 @@ export function SubmitRepoView({
                             </span>
                           </>
                         )}
-                        <span aria-hidden="true">·</span>
-                        <span>by {item.submitterHandle}</span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <span className="font-mono text-[11px] text-[#72bec9]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#28e5f5]/15 pt-2">
+                        <span className="font-mono text-[10px] text-[#72bec9]">
                           {item.hasReleaseBin ? `Release ${item.latestTag ?? 'ready'} · .bin` : `Offset ${item.defaultOffset}`}
                         </span>
                         {item.status === 'pending' ? (
                           <button
                             type="button"
                             onClick={() => onApproveRequest(item.id)}
-                            className="border border-[#4ade80]/55 bg-[#072115] px-3 py-1 font-mono text-[11px] font-semibold text-[#86efac] transition-colors hover:border-[#4ade80] hover:bg-[#4ade80] hover:text-[#031209] cursor-pointer whitespace-nowrap"
+                            className="chamfer-sm border border-[#4ade80]/55 bg-[#072115] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#86efac] transition-colors hover:border-[#4ade80] hover:bg-[#4ade80] hover:text-[#031209] cursor-pointer whitespace-nowrap"
                           >
-                            Approve to Hub
+                            Approve to Nodes
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => onInstallApproved(slugifyRepoId(item.repo))}
-                            className="inline-flex items-center gap-1 border border-[#28e5f5]/55 bg-[#072129] px-3 py-1 font-mono text-[11px] font-semibold text-[#8df4ff] transition-colors hover:bg-[#28e5f5] hover:text-[#021217] cursor-pointer whitespace-nowrap"
-                          >
-                            <span>Open Flasher</span>
-                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onOpenGuide(fwId)}
+                              className="chamfer-sm inline-flex items-center gap-1 border border-[#4ade80]/45 bg-[#061c12] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#bbf7d0] transition-colors hover:border-[#4ade80] hover:text-white cursor-pointer whitespace-nowrap"
+                            >
+                              <BookOpen className="h-3 w-3" aria-hidden="true" />
+                              <span>Open Guide</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onInstallApproved(fwId)}
+                              className="chamfer-sm inline-flex items-center gap-1 border border-[#28e5f5]/55 bg-[#072129] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#8df4ff] transition-colors hover:bg-[#28e5f5] hover:text-[#021217] cursor-pointer whitespace-nowrap"
+                            >
+                              <span>Flash</span>
+                              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </div>
                         )}
                       </div>
                     </article>
@@ -642,18 +937,8 @@ export function SubmitRepoView({
                 })
               )}
             </div>
-          </div>
-
-          {/* Lightweight registry spec hint */}
-          <div className="border border-[#28e5f5]/25 bg-[#031015]/90 p-4">
-            <h2 className="font-display text-xs font-semibold text-[#e8fcff]">
-              How to make any repo ESPDeck-ready
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#8bc9d1]">
-              Attach a merged <span className="font-mono text-[#8df4ff]">.bin</span> file to your latest GitHub Release (name it with chip tags like <span className="font-mono text-[#c8f5fb]">s3</span>, <span className="font-mono text-[#c8f5fb]">c6</span>, or <span className="font-mono text-[#c8f5fb]">merged</span>). ESPDeck automatically matches it to connected boards during install.
-            </p>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </main>
   );

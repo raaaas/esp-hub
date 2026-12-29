@@ -4,11 +4,12 @@
  */
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {ApiPortalView} from './components/ApiPortalView';
 import {FirmwareBackdrop} from './components/FirmwareBackdrop';
 import {FlashWorkbenchView} from './components/FlashWorkbenchView';
 import {HistoryView} from './components/HistoryView';
-import {HubView} from './components/HubView';
-import {RepoDetailModal} from './components/RepoDetailModal';
+import {RepoDetailView} from './components/RepoDetailView';
+import {SquadSelectorView} from './components/SquadSelectorView';
 import {SubmitRepoView} from './components/SubmitRepoView';
 import {TopBar} from './components/TopBar';
 import {FIRMWARE_CATALOG, getFirmwareById} from './data/catalog';
@@ -21,6 +22,7 @@ import type {
   ReleaseAsset,
   ReleaseMetadata,
   RepoCategory,
+  RepoDossier,
   RepoHubMetrics,
   RepoSubmission,
   TerminalEntry,
@@ -32,7 +34,7 @@ import {
   matchReleaseAsset,
   validateFlashOffset,
 } from './utils/flashUtils';
-import {repoSubmissionToFirmwareProject, resolveRepoMetrics} from './utils/hubUtils';
+import {repoSubmissionToFirmwareProject} from './utils/hubUtils';
 import {
   connectEsp32,
   disconnectEsp32,
@@ -47,6 +49,23 @@ const HISTORY_STORAGE_KEY = 'espdeck.flashHistory.v1';
 const LAST_FW_KEY = 'espdeck.lastFirmware.v1';
 const UPVOTED_REPOS_KEY = 'espdeck.upvotedRepos.v1';
 const VOTED_REQUESTS_KEY = 'espdeck.votedRequests.v1';
+const VISITOR_ID_KEY = 'espdeck.visitorId.v1';
+const SESSION_TRACKED_KEY = 'espdeck.sessionTracked.v1';
+
+function getOrCreateVisitorId(): string {
+  try {
+    const existing = localStorage.getItem(VISITOR_ID_KEY);
+    if (existing && existing.length >= 8) return existing;
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    localStorage.setItem(VISITOR_ID_KEY, generated);
+    return generated;
+  } catch {
+    return `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+}
 
 function loadStringArray(key: string): string[] {
   try {
@@ -83,7 +102,9 @@ function getInitialView(): AppView {
     const params = new URLSearchParams(window.location.search);
     const view = params.get('view');
     if (view === 'workbench' || params.get('autostart') === '1') return 'workbench';
+    if (view === 'repo') return 'repo';
     if (view === 'submit') return 'submit';
+    if (view === 'api') return 'api';
     if (view === 'history') return 'history';
   } catch {
     // ignore URL parse issues
@@ -113,28 +134,45 @@ export default function App() {
   const [votedRequestIds, setVotedRequestIds] = useState<string[]>(() =>
     loadStringArray(VOTED_REQUESTS_KEY),
   );
-  const [inspectedFwId, setInspectedFwId] = useState<string | null>(null);
 
   // Fetch persistent hub registry state from Express backend
+  const refreshHubState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/hub/state');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.repoStats && typeof data.repoStats === 'object') {
+        setRepoStats(data.repoStats);
+      }
+      if (Array.isArray(data.submissions)) {
+        setSubmissions(data.submissions);
+      }
+    } catch {
+      // Offline / static fallback keeps built-in catalog usable
+    }
+  }, []);
+
   useEffect(() => {
-    let cancelled = false;
-    fetch('/api/hub/state')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        if (data.repoStats && typeof data.repoStats === 'object') {
-          setRepoStats(data.repoStats);
-        }
-        if (Array.isArray(data.submissions)) {
-          setSubmissions(data.submissions);
-        }
-      })
-      .catch(() => {
-        // Offline / static fallback keeps built-in catalog usable
-      });
-    return () => {
-      cancelled = true;
-    };
+    refreshHubState();
+  }, [refreshHubState]);
+
+  // Track anonymous visit once per browser session for /api/v1/analytics
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(SESSION_TRACKED_KEY) === '1') return;
+      sessionStorage.setItem(SESSION_TRACKED_KEY, '1');
+    } catch {
+      // proceed even if sessionStorage is unavailable
+    }
+    const visitorId = getOrCreateVisitorId();
+    fetch('/api/v1/track', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({visitorId, repoId: selectedFwId, kind: 'visit'}),
+    }).catch(() => {
+      // ignore offline tracking errors
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Merge built-in catalog with approved community repos
@@ -272,6 +310,8 @@ export default function App() {
       license?: string;
       submitterHandle: string;
       notes: string;
+      approveImmediately?: boolean;
+      dossier?: Partial<RepoDossier>;
     }) => {
       try {
         const res = await fetch('/api/hub/requests', {
@@ -287,7 +327,29 @@ export default function App() {
         setSubmissions((prev) => [created, ...prev]);
         return {ok: true};
       } catch {
-        return {ok: false, error: 'Unable to reach server to save your repository request.'};
+        return {ok: false, error: 'Unable to reach server to save your project.'};
+      }
+    },
+    [],
+  );
+
+  const handleUpdateRepoGuide = useCallback(
+    async (idOrSlug: string, dossier: Partial<RepoDossier>) => {
+      try {
+        const res = await fetch(`/api/hub/requests/${encodeURIComponent(idOrSlug)}/guide`, {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({dossier}),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          return {ok: false, error: json.error || `Update failed (${res.status})`};
+        }
+        const updated = json as RepoSubmission;
+        setSubmissions((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+        return {ok: true};
+      } catch {
+        return {ok: false, error: 'Unable to reach server to update guide.'};
       }
     },
     [],
@@ -353,6 +415,17 @@ export default function App() {
       setBaudrate(nextFw.defaultBaud);
       setSelectedAsset(null);
       setReleaseError(null);
+      fetch('/api/v1/track', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          visitorId: getOrCreateVisitorId(),
+          repoId: nextFw.id,
+          kind: 'repo_view',
+        }),
+      }).catch(() => {
+        // ignore offline tracking errors
+      });
     },
     [findFirmware],
   );
@@ -364,6 +437,52 @@ export default function App() {
     },
     [handleSelectFirmware],
   );
+
+  const handleOpenRepoPage = useCallback(
+    (id: string) => {
+      handleSelectFirmware(id);
+      setActiveView('repo');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({top: 0, behavior: 'auto'});
+      }
+    },
+    [handleSelectFirmware],
+  );
+
+  // Sync URL query string so each repo guide page is directly linkable & survives reload
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (activeView === 'repo') {
+        url.searchParams.set('view', 'repo');
+        url.searchParams.set('fw', selectedFwId);
+      } else if (activeView === 'select') {
+        url.searchParams.delete('view');
+        url.searchParams.delete('fw');
+      } else {
+        url.searchParams.set('view', activeView);
+        if (activeView === 'workbench') {
+          url.searchParams.set('fw', selectedFwId);
+        } else {
+          url.searchParams.delete('fw');
+        }
+      }
+      if (url.toString() !== window.location.href) {
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // ignore history errors
+    }
+  }, [activeView, selectedFwId]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveView(getInitialView());
+      setSelectedFwId(getInitialFirmwareId());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Fetch GitHub release metadata when visiting workbench for a repo-backed firmware
   const fetchRelease = useCallback(
@@ -813,15 +932,6 @@ export default function App() {
   }, []);
 
   const activeRelease = releaseMap[firmware.id] ?? null;
-  const inspectedFirmware = useMemo(
-    () => (inspectedFwId ? fullCatalog.find((f) => f.id === inspectedFwId) ?? null : null),
-    [fullCatalog, inspectedFwId],
-  );
-  const inspectedMetrics = useMemo(
-    () =>
-      inspectedFirmware ? resolveRepoMetrics(inspectedFirmware, metricsOverrides) : null,
-    [inspectedFirmware, metricsOverrides],
-  );
   const pendingRequestCount = useMemo(
     () => submissions.filter((s) => s.status === 'pending').length,
     [submissions],
@@ -833,7 +943,7 @@ export default function App() {
         scene={firmware.scene}
         theme={firmware.theme}
         imageUrl={firmware.imageUrl}
-        subtle={true}
+        subtle={activeView !== 'select'}
       />
 
       <TopBar
@@ -848,16 +958,34 @@ export default function App() {
 
       <div className="relative z-10 flex flex-1 flex-col">
         {activeView === 'select' && (
-          <HubView
+          <SquadSelectorView
             catalog={fullCatalog}
+            selected={firmware}
             metricsOverrides={metricsOverrides}
             upvotedIds={upvotedIds}
             pendingRequestCount={pendingRequestCount}
             connectedChip={connectedChip}
-            onInspect={setInspectedFwId}
-            onInstall={(id) => handleInstallFromHub(id)}
+            onSelect={(id) => handleSelectFirmware(id)}
+            onOpenRepoPage={handleOpenRepoPage}
+            onOpenWorkbench={(boardId) => handleInstallFromHub(firmware.id, boardId)}
             onToggleVote={handleToggleRepoVote}
             onOpenSubmit={() => setActiveView('submit')}
+            latestTag={activeRelease?.tagName ?? null}
+          />
+        )}
+
+        {activeView === 'repo' && (
+          <RepoDetailView
+            firmware={firmware}
+            catalog={fullCatalog}
+            metricsOverrides={metricsOverrides}
+            isUpvoted={upvotedIds.includes(firmware.id)}
+            latestTag={activeRelease?.tagName ?? null}
+            onToggleVote={handleToggleRepoVote}
+            onSelectRepoPage={handleOpenRepoPage}
+            onFlashFirmware={handleInstallFromHub}
+            onUpdateGuide={handleUpdateRepoGuide}
+            onBackToNetwork={() => setActiveView('select')}
           />
         )}
 
@@ -899,6 +1027,7 @@ export default function App() {
             onAbortFlash={handleAbortFlash}
             onEraseChip={handleEraseChip}
             onBackToSelect={() => setActiveView('select')}
+            onOpenRepoPage={() => handleOpenRepoPage(firmware.id)}
           />
         )}
 
@@ -910,6 +1039,16 @@ export default function App() {
             onVoteRequest={handleVoteRequest}
             onApproveRequest={handleApproveRequest}
             onInstallApproved={(id) => handleInstallFromHub(id)}
+            onOpenGuide={handleOpenRepoPage}
+            onBackToNetwork={() => setActiveView('select')}
+          />
+        )}
+
+        {activeView === 'api' && (
+          <ApiPortalView
+            catalog={fullCatalog}
+            onReposMutated={refreshHubState}
+            onBackToNetwork={() => setActiveView('select')}
           />
         )}
 
@@ -925,15 +1064,6 @@ export default function App() {
           />
         )}
       </div>
-
-      <RepoDetailModal
-        firmware={inspectedFirmware}
-        metrics={inspectedMetrics}
-        isUpvoted={inspectedFwId ? upvotedIds.includes(inspectedFwId) : false}
-        onClose={() => setInspectedFwId(null)}
-        onInstall={handleInstallFromHub}
-        onToggleVote={handleToggleRepoVote}
-      />
     </div>
   );
 }

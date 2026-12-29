@@ -1,47 +1,155 @@
-import {useEffect} from 'react';
-import {ArrowRight, Cpu, ExternalLink, Terminal} from 'lucide-react';
-import type {FirmwareProject} from '../types/firmware';
+import {useEffect, useMemo, useState} from 'react';
+import {
+  ArrowRight,
+  ArrowUp,
+  BookOpen,
+  Check,
+  Copy,
+  Cpu,
+  ExternalLink,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  Star,
+  Terminal,
+  X,
+} from 'lucide-react';
+import type {
+  EspChipFamily,
+  FirmwareProject,
+  HubSortOption,
+  RepoCategory,
+  RepoHubMetrics,
+} from '../types/firmware';
 import {getMethodShortLabel} from '../utils/flashUtils';
+import {
+  ALL_ESP_CHIPS,
+  buildEspDeckManifest,
+  buildReadmeBadgeMarkdown,
+  filterAndSortRepos,
+  formatCompactCount,
+  REPO_CATEGORY_LABELS,
+  resolveRepoMetrics,
+} from '../utils/hubUtils';
+import {getRepoDossier} from '../utils/repoDocs';
 import {FirmwareCardArt, FirmwareEmblem} from './FirmwareEmblem';
 
 interface SquadSelectorViewProps {
   catalog: FirmwareProject[];
   selected: FirmwareProject;
+  metricsOverrides: Record<string, Partial<RepoHubMetrics>>;
+  upvotedIds: string[];
+  pendingRequestCount: number;
+  connectedChip: string | null;
   onSelect: (id: string) => void;
-  onOpenWorkbench: () => void;
+  onOpenRepoPage: (id: string) => void;
+  onOpenWorkbench: (boardId?: string) => void;
+  onToggleVote: (firmwareId: string) => void;
+  onOpenSubmit: () => void;
   latestTag: string | null;
 }
+
+const SORT_OPTIONS: Array<{id: HubSortOption; label: string}> = [
+  {id: 'installs', label: 'Top Installed'},
+  {id: 'stars', label: 'Most Stars'},
+  {id: 'votes', label: 'Most Voted'},
+  {id: 'updated', label: 'Latest Push'},
+  {id: 'name', label: 'Name A–Z'},
+];
 
 export function SquadSelectorView({
   catalog,
   selected,
+  metricsOverrides,
+  upvotedIds,
+  pendingRequestCount,
+  connectedChip,
   onSelect,
+  onOpenRepoPage,
   onOpenWorkbench,
+  onToggleVote,
+  onOpenSubmit,
   latestTag,
 }: SquadSelectorViewProps) {
-  // Game-style keyboard navigation matching reference terminal ([←/→] browse, [F] select)
+  const [query, setQuery] = useState('');
+  const [chip, setChip] = useState<EspChipFamily | 'all'>('all');
+  const [category, setCategory] = useState<RepoCategory | 'all'>('all');
+  const [sort, setSort] = useState<HubSortOption>('installs');
+  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  const [selectedBoardId, setSelectedBoardId] = useState<string>(selected.boards[0]?.id ?? '');
+  const [copiedKind, setCopiedKind] = useState<'badge' | 'manifest' | null>(null);
+
+  useEffect(() => {
+    setSelectedBoardId(selected.boards[0]?.id ?? '');
+    setCopiedKind(null);
+  }, [selected.id, selected.boards]);
+
+  const upvotedSet = useMemo(() => new Set(upvotedIds), [upvotedIds]);
+
+  const filtered = useMemo(
+    () =>
+      filterAndSortRepos(
+        catalog,
+        {query, chip, category, readyOnly: false, sort},
+        metricsOverrides,
+      ),
+    [catalog, query, chip, category, sort, metricsOverrides],
+  );
+
+  // Game-style keyboard navigation matching reference terminal ([←/→] browse, [F] select, [R] request repo)
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLSelectElement ||
+        event.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      const list = filtered.length > 0 ? filtered : catalog;
       if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-        const idx = catalog.findIndex((item) => item.id === selected.id);
-        if (idx === -1) return;
+        const idx = list.findIndex((item) => item.id === selected.id);
         event.preventDefault();
         const nextIdx =
-          event.key === 'ArrowRight'
-            ? (idx + 1) % catalog.length
-            : (idx - 1 + catalog.length) % catalog.length;
-        onSelect(catalog[nextIdx].id);
+          idx === -1
+            ? 0
+            : event.key === 'ArrowRight'
+              ? (idx + 1) % list.length
+              : (idx - 1 + list.length) % list.length;
+        onSelect(list[nextIdx].id);
       } else if (event.key.toLowerCase() === 'f') {
         event.preventDefault();
-        onOpenWorkbench();
+        onOpenWorkbench(selectedBoardId || undefined);
+      } else if (event.key.toLowerCase() === 'i') {
+        event.preventDefault();
+        onOpenRepoPage(selected.id);
+      } else if (event.key.toLowerCase() === 'r') {
+        event.preventDefault();
+        onOpenSubmit();
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [catalog, selected.id, onSelect, onOpenWorkbench]);
+  }, [catalog, filtered, selected.id, selectedBoardId, onSelect, onOpenRepoPage, onOpenWorkbench, onOpenSubmit]);
 
-  const primaryBoard = selected.boards[0];
+  const activeBoard =
+    selected.boards.find((b) => b.id === selectedBoardId) ?? selected.boards[0];
+  const activeMetrics = resolveRepoMetrics(selected, metricsOverrides);
+  const selectedDossier = useMemo(() => getRepoDossier(selected), [selected]);
+  const isSelectedUpvoted = upvotedSet.has(selected.id);
+
+  const copyText = async (kind: 'badge' | 'manifest', text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKind(kind);
+      window.setTimeout(() => setCopiedKind(null), 1600);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://espdeck.app';
 
   return (
     <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-between gap-4 px-3 py-5 sm:px-6 lg:px-8">
@@ -60,8 +168,16 @@ export function SquadSelectorView({
             NETDRV://ESP32/{selected.id.toUpperCase()}
           </div>
 
-          <div className="hidden items-center gap-2 font-mono text-[11px] tracking-wider text-[#66b2bd] md:flex">
-            <span>{catalog.length} PROJECTS</span>
+          <div className="hidden items-center gap-2.5 font-mono text-[11px] tracking-wider text-[#66b2bd] md:flex">
+            <span>{catalog.length} REPOS</span>
+            <span aria-hidden="true">/</span>
+            <button
+              type="button"
+              onClick={onOpenSubmit}
+              className="text-[#8df4ff] hover:text-[#28e5f5] hover:underline cursor-pointer"
+            >
+              {pendingRequestCount > 0 ? `${pendingRequestCount} REQUESTS` : 'REQUEST REPO'}
+            </button>
             <span aria-hidden="true">/</span>
             <span>WEB SERIAL</span>
           </div>
@@ -81,63 +197,293 @@ export function SquadSelectorView({
             <circle cx="200" cy="200" r="24" fill="none" stroke="#28e5f5" strokeWidth="2" />
           </svg>
 
-          {/* Left: Square Icon Tile Grid matching reference screenshot */}
-          <section aria-label="Firmware selector roster" className="relative z-10 flex flex-col gap-4 lg:col-span-7">
-            <div className="flex items-center justify-between gap-2">
+          {/* Left: Square Icon Tile Grid (original node-selector layout) + compact repo filters */}
+          <section
+            aria-label="Firmware selector roster"
+            className="relative z-10 flex flex-col gap-3.5 lg:col-span-7"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="chamfer-sm inline-flex items-center gap-2 border border-[#28e5f5]/55 bg-[#08262e] px-3.5 py-1 font-display text-xs font-semibold tracking-widest text-[#8df4ff]">
                 SUPPORTED FIRMWARE
               </div>
-              <span className="hidden font-mono text-[11px] text-[#6dbcc6] sm:inline">
-                Click a node to inspect specs
-              </span>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3">
-              {catalog.map((fw, index) => {
-                const isSelected = fw.id === selected.id;
-                return (
+              <div className="flex items-center gap-2">
+                {connectedChip && ALL_ESP_CHIPS.includes(connectedChip as EspChipFamily) && (
                   <button
-                    key={fw.id}
                     type="button"
-                    onClick={() => onSelect(fw.id)}
-                    aria-pressed={isSelected}
-                    style={{
-                      animationDelay: `${index * 28}ms`,
-                      borderColor: isSelected ? fw.theme.accent : 'rgba(40, 229, 245, 0.28)',
-                      backgroundColor: isSelected ? 'rgba(9, 44, 54, 0.94)' : 'rgba(3, 17, 21, 0.86)',
-                      boxShadow: isSelected ? `0 0 22px ${fw.theme.accent}30` : undefined,
-                    }}
-                    className="card-sheen animate-roster-pop chamfer-sm group relative flex flex-col items-center gap-2.5 overflow-hidden border p-3.5 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-[#28e5f5] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
+                    onClick={() =>
+                      setChip(chip === connectedChip ? 'all' : (connectedChip as EspChipFamily))
+                    }
+                    className={`border px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                      chip === connectedChip
+                        ? 'border-[#4ade80] bg-[#4ade80]/20 text-[#bbf7d0]'
+                        : 'border-[#4ade80]/40 bg-[#031217] text-[#86efac] hover:border-[#4ade80]'
+                    }`}
                   >
-                    {/* Active corner accent bar */}
-                    {isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-0 h-[3px]"
-                        style={{backgroundColor: fw.theme.accent}}
-                      />
-                    )}
-
-                    {/* Square emblem tile */}
-                    <div
-                      className="flex h-16 w-16 items-center justify-center border bg-[#020a0d] transition-transform duration-200 group-hover:scale-105"
-                      style={{borderColor: `${fw.theme.accent}88`}}
-                    >
-                      <FirmwareEmblem scene={fw.scene} accent={fw.theme.accent} size="lg" />
-                    </div>
-
-                    <div className="flex w-full flex-col gap-0.5 min-w-0">
-                      <span className="truncate font-display text-sm font-bold tracking-wide text-[#e0fbff]">
-                        {fw.shortName}
-                      </span>
-                      <span className="truncate font-mono text-[10px] text-[#7adbe6]">
-                        {fw.role}
-                      </span>
-                    </div>
+                    Match {connectedChip}
                   </button>
-                );
-              })}
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenSubmit}
+                  className="chamfer-sm inline-flex items-center gap-1 border border-[#ff7a3d]/70 bg-[#2a130f]/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#ff9c6e] transition-colors hover:border-[#ff7a3d] hover:text-white cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                  <span>Request Repo</span>
+                </button>
+              </div>
             </div>
+
+            {/* Compact terminal search / chip / category / sort strip */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[160px] flex-1">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#66b2bd]"
+                  aria-hidden="true"
+                />
+                <label htmlFor="node-search" className="sr-only">
+                  Search firmware repositories
+                </label>
+                <input
+                  id="node-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search repos, chips, features..."
+                  className="w-full border border-[#28e5f5]/30 bg-[#020b0e]/90 py-1.5 pl-8 pr-7 font-mono text-xs text-[#e0fbff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7adbe6] hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <label htmlFor="node-chip" className="sr-only">
+                Filter by chip
+              </label>
+              <select
+                id="node-chip"
+                value={chip}
+                onChange={(e) => setChip(e.target.value as EspChipFamily | 'all')}
+                className="border border-[#28e5f5]/30 bg-[#020b0e]/90 px-2.5 py-1.5 font-mono text-[11px] text-[#c8f5fb] outline-none focus:border-[#28e5f5] cursor-pointer"
+              >
+                <option value="all">All Chips</option>
+                {ALL_ESP_CHIPS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="node-cat" className="sr-only">
+                Filter by category
+              </label>
+              <select
+                id="node-cat"
+                value={category}
+                onChange={(e) => setCategory(e.target.value as RepoCategory | 'all')}
+                className="border border-[#28e5f5]/30 bg-[#020b0e]/90 px-2.5 py-1.5 font-mono text-[11px] text-[#c8f5fb] outline-none focus:border-[#28e5f5] cursor-pointer"
+              >
+                <option value="all">All Types</option>
+                {(Object.keys(REPO_CATEGORY_LABELS) as RepoCategory[]).map((cat) => (
+                  <option key={cat} value={cat}>
+                    {REPO_CATEGORY_LABELS[cat]}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="node-sort" className="sr-only">
+                Sort repositories
+              </label>
+              <select
+                id="node-sort"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as HubSortOption)}
+                className="border border-[#28e5f5]/30 bg-[#020b0e]/90 px-2.5 py-1.5 font-mono text-[11px] text-[#c8f5fb] outline-none focus:border-[#28e5f5] cursor-pointer"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              <div
+                className="flex border border-[#28e5f5]/30 bg-[#020b0e]/90"
+                role="group"
+                aria-label="Node view layout"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLayout('grid')}
+                  aria-label="Grid view"
+                  aria-pressed={layout === 'grid'}
+                  className={`p-1.5 transition-colors cursor-pointer ${
+                    layout === 'grid' ? 'bg-[#08262e] text-[#28e5f5]' : 'text-[#66b2bd] hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLayout('list')}
+                  aria-label="List view"
+                  aria-pressed={layout === 'list'}
+                  className={`p-1.5 transition-colors cursor-pointer ${
+                    layout === 'list' ? 'bg-[#08262e] text-[#28e5f5]' : 'text-[#66b2bd] hover:text-white'
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2.5 border border-[#28e5f5]/25 bg-[#020a0d]/85 py-16 text-center">
+                <p className="font-display text-sm font-semibold text-[#e0fbff]">
+                  No matching nodes found
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      setChip('all');
+                      setCategory('all');
+                    }}
+                    className="border border-[#28e5f5]/45 px-3 py-1.5 font-mono text-[11px] text-[#8df4ff] hover:border-[#28e5f5] cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenSubmit}
+                    className="border border-[#ff7a3d]/70 bg-[#2a130f]/80 px-3 py-1.5 font-mono text-[11px] text-[#ff9c6e] hover:border-[#ff7a3d] cursor-pointer"
+                  >
+                    Request Repo
+                  </button>
+                </div>
+              </div>
+            ) : layout === 'grid' ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3">
+                {filtered.map((fw, index) => {
+                  const isSelected = fw.id === selected.id;
+                  const m = resolveRepoMetrics(fw, metricsOverrides);
+                  return (
+                    <button
+                      key={fw.id}
+                      type="button"
+                      onClick={() => onSelect(fw.id)}
+                      aria-pressed={isSelected}
+                      style={{
+                        animationDelay: `${index * 24}ms`,
+                        borderColor: isSelected ? fw.theme.accent : 'rgba(40, 229, 245, 0.28)',
+                        backgroundColor: isSelected ? 'rgba(9, 44, 54, 0.94)' : 'rgba(3, 17, 21, 0.86)',
+                        boxShadow: isSelected ? `0 0 22px ${fw.theme.accent}30` : undefined,
+                      }}
+                      className="card-sheen animate-roster-pop chamfer-sm group relative flex flex-col items-center gap-2 overflow-hidden border p-3.5 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-[#28e5f5] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
+                    >
+                      {/* Active top accent bar */}
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 top-0 h-[3px]"
+                          style={{backgroundColor: fw.theme.accent}}
+                        />
+                      )}
+
+                      {/* Quiet top-row rank & installs */}
+                      <div className="flex w-full items-center justify-between font-mono text-[10px] text-[#66b2bd] tabular-nums">
+                        <span>{String(index + 1).padStart(2, '0')}</span>
+                        <span>{formatCompactCount(m.installs)}</span>
+                      </div>
+
+                      {/* Square emblem tile */}
+                      <div
+                        className="flex h-14 w-14 items-center justify-center border bg-[#020a0d] transition-transform duration-200 group-hover:scale-105"
+                        style={{borderColor: `${fw.theme.accent}88`}}
+                      >
+                        <FirmwareEmblem scene={fw.scene} accent={fw.theme.accent} size="lg" />
+                      </div>
+
+                      <div className="flex w-full flex-col gap-0.5 min-w-0">
+                        <span className="truncate font-display text-sm font-bold tracking-wide text-[#e0fbff]">
+                          {fw.shortName}
+                        </span>
+                        <span className="truncate font-mono text-[10px] text-[#7adbe6]">
+                          {fw.role}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="custom-scroll flex max-h-[460px] flex-col gap-1.5 overflow-y-auto pr-1">
+                {filtered.map((fw, index) => {
+                  const isSelected = fw.id === selected.id;
+                  const m = resolveRepoMetrics(fw, metricsOverrides);
+                  return (
+                    <div
+                      key={fw.id}
+                      style={{
+                        borderColor: isSelected ? fw.theme.accent : 'rgba(40, 229, 245, 0.22)',
+                        backgroundColor: isSelected ? 'rgba(9, 44, 54, 0.94)' : 'rgba(3, 17, 21, 0.86)',
+                      }}
+                      className="flex w-full items-center justify-between gap-2 border px-3 py-2 transition-colors hover:border-[#28e5f5]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelect(fw.id)}
+                        aria-pressed={isSelected}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
+                      >
+                        <span className="w-5 shrink-0 font-mono text-[11px] text-[#66b2bd] tabular-nums">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <FirmwareEmblem scene={fw.scene} accent={fw.theme.accent} size="sm" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate font-display text-sm font-bold text-[#e0fbff]">
+                              {fw.name}
+                            </span>
+                            {fw.isCommunity && (
+                              <span className="font-mono text-[10px] text-[#fbbf24]">Community</span>
+                            )}
+                          </div>
+                          <div className="truncate font-mono text-[10px] text-[#6dbcc6]">
+                            {fw.chips.slice(0, 3).join(' · ')} · {fw.sampleReleaseTag}
+                          </div>
+                        </div>
+                      </button>
+                      <div className="flex shrink-0 items-center gap-2.5 font-mono text-[11px] tabular-nums">
+                        {fw.repo && (
+                          <span className="hidden items-center gap-1 text-[#d8f8fc] sm:inline-flex">
+                            <Star className="h-3 w-3 text-[#fbbf24]" aria-hidden="true" />
+                            {formatCompactCount(m.stars)}
+                          </span>
+                        )}
+                        <span className="hidden text-[#8df4ff] md:inline">{formatCompactCount(m.installs)}</span>
+                        <button
+                          type="button"
+                          onClick={() => onOpenRepoPage(fw.id)}
+                          aria-label={`Open full guide for ${fw.name}`}
+                          className="border border-[#28e5f5]/35 bg-[#020b0e] px-2 py-1 text-[10px] text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:bg-[#08262e] cursor-pointer whitespace-nowrap"
+                        >
+                          Guide
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           {/* Right: Active Firmware Node Dossier + Select & Flash CTA */}
@@ -145,9 +491,9 @@ export function SquadSelectorView({
             key={selected.id}
             className="animate-panel-enter relative z-10 flex flex-col justify-between gap-4 border border-[#28e5f5]/45 bg-[#031217]/95 p-4 sm:p-5 lg:col-span-5"
           >
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3.5">
               {/* Visual header banner */}
-              <div className="relative h-44 w-full overflow-hidden border border-[#28e5f5]/35 bg-[#02090c]">
+              <div className="relative h-40 w-full overflow-hidden border border-[#28e5f5]/35 bg-[#02090c]">
                 {selected.imageUrl ? (
                   <img
                     src={selected.imageUrl}
@@ -161,32 +507,57 @@ export function SquadSelectorView({
                 <div
                   className="absolute inset-0"
                   style={{
-                    background: 'linear-gradient(to top, rgba(3,18,23,0.96) 0%, rgba(3,18,23,0.22) 60%, transparent 100%)',
+                    background:
+                      'linear-gradient(to top, rgba(3,18,23,0.96) 0%, rgba(3,18,23,0.22) 60%, transparent 100%)',
                   }}
                 />
                 <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 font-mono text-[11px]">
-                  <span style={{color: selected.theme.accentSoft}}>{selected.role}</span>
+                  <span style={{color: selected.theme.accentSoft}}>
+                    {selected.role}
+                    {selected.isCommunity ? ' · Community' : ''}
+                  </span>
                   <span className="text-[#8df4ff] tabular-nums">
                     {latestTag ?? selected.sampleReleaseTag}
                   </span>
                 </div>
               </div>
 
-              {/* Title & concise description */}
-              <div>
-                <h1
-                  className="font-display text-3xl font-bold tracking-tight text-[#e8fcff]"
-                  style={{textWrap: 'balance'}}
+              {/* Title & concise description + upvote */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h1
+                    className="font-display text-3xl font-bold tracking-tight text-[#e8fcff]"
+                    style={{textWrap: 'balance'}}
+                  >
+                    {selected.name}
+                  </h1>
+                  <p className="mt-1 text-sm leading-relaxed text-[#a8dce4]">{selected.tagline}</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleVote(selected.id)}
+                  aria-pressed={isSelectedUpvoted}
+                  aria-label={`${isSelectedUpvoted ? 'Remove upvote from' : 'Upvote'} ${selected.name}`}
+                  className={`chamfer-sm inline-flex shrink-0 flex-col items-center border px-2.5 py-1.5 font-mono text-xs tabular-nums transition-colors cursor-pointer ${
+                    isSelectedUpvoted
+                      ? 'border-[#28e5f5] bg-[#28e5f5]/20 text-[#8df4ff]'
+                      : 'border-[#28e5f5]/35 bg-[#020b0e] text-[#c8f5fb] hover:border-[#28e5f5]'
+                  }`}
                 >
-                  {selected.name}
-                </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#a8dce4]">
-                  {selected.tagline}
-                </p>
+                  <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{formatCompactCount(activeMetrics.votes)}</span>
+                </button>
               </div>
 
-              {/* Hardware & Programming summary matrix */}
-              <div className="grid grid-cols-2 gap-2 border-y border-[#28e5f5]/20 py-3 font-mono text-xs">
+              {/* Blunt 'What it is NOT' caveat so users never misunderstand a repo */}
+              <div className="border border-[#ff7a3d]/35 bg-[#1b0d09]/80 px-3 py-2 text-xs leading-relaxed text-[#ffd4bf]">
+                <span className="font-mono font-semibold text-[#ff9c6e]">What it is NOT: </span>
+                {selectedDossier.oneLineNot}
+              </div>
+
+              {/* Hardware & hub summary matrix */}
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-[#28e5f5]/20 py-3 font-mono text-xs">
                 <div>
                   <span className="block text-[10px] text-[#66b2bd]">Supported Chips</span>
                   <span className="text-[#e0fbff]">{selected.chips.slice(0, 3).join(', ')}</span>
@@ -194,20 +565,44 @@ export function SquadSelectorView({
                 <div>
                   <span className="block text-[10px] text-[#66b2bd]">Boot Method</span>
                   <span className="text-[#ff9c6e]">
-                    {primaryBoard ? getMethodShortLabel(primaryBoard.programmingMethod) : 'BOOT + EN'}
+                    {activeBoard ? getMethodShortLabel(activeBoard.programmingMethod) : 'BOOT + EN'}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-[#66b2bd]">Board Profiles</span>
+                  <span className="block text-[10px] text-[#66b2bd]">Hub Stats</span>
                   <span className="text-[#e0fbff] tabular-nums">
-                    {selected.boards.length} verified target{selected.boards.length > 1 ? 's' : ''}
+                    {selected.repo ? `${formatCompactCount(activeMetrics.stars)} ★ · ` : ''}
+                    {formatCompactCount(activeMetrics.installs)} installs
                   </span>
                 </div>
                 <div>
                   <span className="block text-[10px] text-[#66b2bd]">Default Offset</span>
-                  <span className="text-[#8df4ff] tabular-nums">{primaryBoard?.defaultOffset ?? '0x0'}</span>
+                  <span className="text-[#8df4ff] tabular-nums">
+                    {activeBoard?.defaultOffset ?? '0x0'}
+                  </span>
                 </div>
               </div>
+
+              {/* Quick Board Selector inside dossier */}
+              {selected.boards.length > 1 && (
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="dossier-board" className="font-mono text-[10px] text-[#66b2bd]">
+                    Target Board Profile
+                  </label>
+                  <select
+                    id="dossier-board"
+                    value={activeBoard?.id ?? ''}
+                    onChange={(e) => setSelectedBoardId(e.target.value)}
+                    className="border border-[#28e5f5]/30 bg-[#020b0e] px-2.5 py-1.5 font-mono text-xs text-[#e0fbff] outline-none focus:border-[#28e5f5] cursor-pointer"
+                  >
+                    {selected.boards.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.label} ({b.chip})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Terminal command preview */}
               <div className="terminal-scanlines flex items-center gap-2 overflow-hidden border border-[#28e5f5]/25 bg-[#02080a] px-3 py-2 font-mono text-[11px] text-[#7adbe6]">
@@ -219,35 +614,74 @@ export function SquadSelectorView({
             </div>
 
             {/* Action buttons */}
-            <div className="flex flex-col gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={onOpenWorkbench}
-                className="chamfer-sm inline-flex w-full items-center justify-center gap-2.5 border border-[#28e5f5] bg-[#28e5f5] px-5 py-3 font-display text-sm font-bold tracking-wider text-[#021217] transition-all hover:bg-[#8df4ff] active:scale-[0.99] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
-              >
-                <span>Select &amp; Flash</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              {selected.repoUrl ? (
-                <a
-                  href={selected.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="chamfer-sm inline-flex w-full items-center justify-center gap-1.5 border border-[#28e5f5]/35 bg-[#041419] px-3 py-2 text-xs font-medium text-[#a8dce4] transition-colors hover:border-[#28e5f5] hover:text-[#e0fbff]"
-                >
-                  <span>Source Repo</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              ) : (
+            <div className="flex flex-col gap-2 pt-1">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={onOpenWorkbench}
-                  className="chamfer-sm inline-flex w-full items-center justify-center gap-1.5 border border-[#ff7a3d]/55 bg-[#2a130f]/80 px-3 py-2 text-xs font-medium text-[#ffb085] transition-colors hover:border-[#ff7a3d] cursor-pointer"
+                  onClick={() => onOpenWorkbench(activeBoard?.id)}
+                  className="chamfer-sm inline-flex w-full items-center justify-center gap-2 border border-[#28e5f5] bg-[#28e5f5] px-4 py-2.5 font-display text-sm font-bold tracking-wider text-[#021217] transition-all hover:bg-[#8df4ff] active:scale-[0.99] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
                 >
-                  <span>ESP32-CAM FTDI Wiring</span>
+                  <span>Select &amp; Flash</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
-              )}
+
+                <button
+                  type="button"
+                  onClick={() => onOpenRepoPage(selected.id)}
+                  className="chamfer-sm inline-flex w-full items-center justify-center gap-2 border border-[#28e5f5]/65 bg-[#07262e] px-4 py-2.5 font-display text-sm font-bold tracking-wider text-[#8df4ff] transition-all hover:border-[#28e5f5] hover:bg-[#0c3945] hover:text-white active:scale-[0.99] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28e5f5]"
+                >
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  <span>Full Guide</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {selected.repoUrl ? (
+                  <a
+                    href={selected.repoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="chamfer-sm inline-flex items-center justify-center gap-1 border border-[#28e5f5]/35 bg-[#041419] px-2 py-2 font-mono text-[11px] text-[#a8dce4] transition-colors hover:border-[#28e5f5] hover:text-[#e0fbff] whitespace-nowrap"
+                  >
+                    <span>Repo</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenWorkbench(activeBoard?.id)}
+                    className="chamfer-sm inline-flex items-center justify-center border border-[#ff7a3d]/55 bg-[#2a130f]/80 px-2 py-2 font-mono text-[11px] text-[#ffb085] transition-colors hover:border-[#ff7a3d] cursor-pointer whitespace-nowrap"
+                  >
+                    FTDI Guide
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => copyText('badge', buildReadmeBadgeMarkdown(selected, origin))}
+                  className="chamfer-sm inline-flex items-center justify-center gap-1 border border-[#28e5f5]/30 bg-[#041419] px-2 py-2 font-mono text-[11px] text-[#a8dce4] transition-colors hover:border-[#28e5f5] hover:text-[#e0fbff] cursor-pointer whitespace-nowrap"
+                >
+                  {copiedKind === 'badge' ? (
+                    <Check className="h-3 w-3 text-[#4ade80]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>{copiedKind === 'badge' ? 'Copied' : 'Badge'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => copyText('manifest', buildEspDeckManifest(selected))}
+                  className="chamfer-sm inline-flex items-center justify-center gap-1 border border-[#28e5f5]/30 bg-[#041419] px-2 py-2 font-mono text-[11px] text-[#a8dce4] transition-colors hover:border-[#28e5f5] hover:text-[#e0fbff] cursor-pointer whitespace-nowrap"
+                >
+                  {copiedKind === 'manifest' ? (
+                    <Check className="h-3 w-3 text-[#4ade80]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>{copiedKind === 'manifest' ? 'Copied' : 'Manifest'}</span>
+                </button>
+              </div>
             </div>
           </section>
         </div>
@@ -256,6 +690,10 @@ export function SquadSelectorView({
       {/* Bottom-right Cyberpunk keybind hints matching reference screenshot */}
       <div className="flex flex-wrap items-center justify-end gap-5 px-1 font-mono text-xs text-[#ff9c6e]">
         <span className="inline-flex items-center gap-1.5">
+          <span>Full Guide</span>
+          <span className="keycap">I</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
           <span>Select &amp; Flash</span>
           <span className="keycap">F</span>
         </span>
@@ -263,6 +701,10 @@ export function SquadSelectorView({
           <span>Switch Node</span>
           <span className="keycap">←</span>
           <span className="keycap">→</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span>Request Repo</span>
+          <span className="keycap">R</span>
         </span>
       </div>
     </main>

@@ -12,9 +12,9 @@ interface TopBarProps {
 }
 
 const NAV_ITEMS: Array<{id: AppView; label: string; shortLabel: string}> = [
-  {id: 'select', label: 'Hub', shortLabel: 'Hub'},
+  {id: 'select', label: 'Network', shortLabel: 'Net'},
   {id: 'workbench', label: 'Flash', shortLabel: 'Flash'},
-  {id: 'submit', label: 'Submit', shortLabel: 'Add'},
+  {id: 'submit', label: 'Add Project', shortLabel: 'Add'},
   {id: 'history', label: 'Logs', shortLabel: 'Logs'},
 ];
 
@@ -42,7 +42,8 @@ export function TopBar({
         {/* Zone 2: Angled folder-style terminal tabs matching reference */}
         <nav aria-label="Primary" className="flex items-end gap-0.5 sm:gap-2.5">
           {NAV_ITEMS.map((item) => {
-            const isActive = activeView === item.id;
+            const isActive =
+              activeView === item.id || (item.id === 'select' && activeView === 'repo');
             const suffix = item.id === 'history' && historyCount > 0 ? ` (${historyCount})` : '';
             return (
               <button

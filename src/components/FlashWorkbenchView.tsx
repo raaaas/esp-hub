@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Cpu,
   Download,
@@ -80,6 +81,7 @@ interface FlashWorkbenchViewProps {
   onAbortFlash: () => void;
   onEraseChip: () => void;
   onBackToSelect: () => void;
+  onOpenRepoPage?: () => void;
 }
 
 const SECTOR_COUNT = 64;
@@ -121,6 +123,7 @@ export function FlashWorkbenchView({
   onAbortFlash,
   onEraseChip,
   onBackToSelect,
+  onOpenRepoPage,
 }: FlashWorkbenchViewProps) {
   const [phase, setPhase] = useState<FlashPhase>('detect');
   const [segmentErrors, setSegmentErrors] = useState<Record<string, string>>({});
@@ -239,6 +242,16 @@ export function FlashWorkbenchView({
           </div>
 
           <div className="flex items-center gap-2 min-w-0">
+            {onOpenRepoPage && (
+              <button
+                type="button"
+                onClick={onOpenRepoPage}
+                className="inline-flex items-center gap-1.5 border border-[#28e5f5]/35 bg-[#031015] px-2.5 py-1 font-mono text-xs text-[#a8dce4] transition-colors hover:border-[#28e5f5] hover:text-[#e8fcff] cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Repo Guide</span>
+              </button>
+            )}
             <label htmlFor="fw-quick-switch" className="sr-only">
               Switch firmware project
             </label>

@@ -1,8 +1,28 @@
-import express from 'express';
+import express, {type Request, type Response, type NextFunction} from 'express';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {fileURLToPath} from 'url';
 import {createServer as createViteServer} from 'vite';
+import {
+  buildAnalyticsSummary,
+  createEmptyAnalyticsStore,
+  extractApiKeyFromHeaders,
+  generateApiKey,
+  hashApiKey,
+  makeApiKeyHint,
+  normalizeAnalyticsStore,
+  normalizeApiRepoPayload,
+  recordVisitEvent,
+  VALID_CATEGORIES,
+  VALID_CHIPS,
+  ALLOWED_BAUDS,
+  verifyApiKey,
+  type AnalyticsStore,
+  type ApiAuthStore,
+} from './src/utils/apiUtils';
+import {sanitizeCustomDossier} from './src/utils/repoDocs';
+import type {RepoDossier} from './src/types/firmware';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,24 +45,6 @@ const ALLOWED_DOWNLOAD_HOSTS = new Set([
 ]);
 
 const GITHUB_SLUG_RE = /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/;
-const VALID_CATEGORIES = new Set([
-  'rf-security',
-  'radio-mesh',
-  'ai-voice',
-  'sensors-sdr',
-  'smart-home',
-  'utilities',
-]);
-const VALID_CHIPS = new Set([
-  'ESP32',
-  'ESP32-S2',
-  'ESP32-S3',
-  'ESP32-C3',
-  'ESP32-C5',
-  'ESP32-C6',
-  'ESP32-H2',
-  'ESP32-P4',
-]);
 
 interface CachedRelease {
   expiresAt: number;
@@ -69,11 +71,14 @@ interface StoredSubmission {
   status: 'pending' | 'approved';
   createdAt: string;
   approvedAt?: string;
+  dossier?: Partial<RepoDossier>;
 }
 
 interface HubStore {
   repoStats: Record<string, {installs: number; votes: number}>;
   submissions: StoredSubmission[];
+  analytics: AnalyticsStore;
+  apiAuth: ApiAuthStore | null;
 }
 
 const DEFAULT_SUBMISSIONS: StoredSubmission[] = [
@@ -146,9 +151,27 @@ function loadHubStore(): HubStore {
   try {
     if (fs.existsSync(STORE_PATH)) {
       const raw = JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8')) as Partial<HubStore>;
+      const apiAuth =
+        raw.apiAuth &&
+        typeof raw.apiAuth === 'object' &&
+        typeof raw.apiAuth.salt === 'string' &&
+        typeof raw.apiAuth.hash === 'string'
+          ? {
+              salt: raw.apiAuth.salt,
+              hash: raw.apiAuth.hash,
+              keyHint:
+                typeof raw.apiAuth.keyHint === 'string' ? raw.apiAuth.keyHint : '****',
+              createdAt:
+                typeof raw.apiAuth.createdAt === 'string'
+                  ? raw.apiAuth.createdAt
+                  : new Date().toISOString(),
+            }
+          : null;
       return {
         repoStats: raw.repoStats && typeof raw.repoStats === 'object' ? raw.repoStats : {},
         submissions: Array.isArray(raw.submissions) ? raw.submissions : [...DEFAULT_SUBMISSIONS],
+        analytics: normalizeAnalyticsStore(raw.analytics),
+        apiAuth,
       };
     }
   } catch (err) {
@@ -157,6 +180,8 @@ function loadHubStore(): HubStore {
   return {
     repoStats: {},
     submissions: [...DEFAULT_SUBMISSIONS],
+    analytics: createEmptyAnalyticsStore(),
+    apiAuth: null,
   };
 }
 
@@ -165,7 +190,9 @@ function saveHubStore(store: HubStore): void {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, {recursive: true});
     }
-    fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf-8');
+    const tmpPath = `${STORE_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, STORE_PATH);
   } catch (err) {
     console.warn('Could not persist hub store:', err);
   }
@@ -304,93 +331,135 @@ async function createApp() {
     return approved ? approved.repo : null;
   }
 
-  app.get('/api/health', (_req, res) => {
-    res.json({status: 'ok'});
-  });
+  const trackRateMap = new Map<string, {count: number; resetAt: number}>();
 
-  app.get('/api/hub/state', (_req, res) => {
-    res.json({
-      repoStats: hubStore.repoStats,
-      submissions: hubStore.submissions,
-    });
-  });
+  function getAuthSource(): {configured: boolean; source: 'env' | 'claimed' | 'none'; keyHint: string | null} {
+    const envKey = (process.env.ESPDECK_API_KEY ?? '').trim();
+    if (envKey) {
+      return {configured: true, source: 'env', keyHint: makeApiKeyHint(envKey)};
+    }
+    if (hubStore.apiAuth) {
+      return {configured: true, source: 'claimed', keyHint: hubStore.apiAuth.keyHint};
+    }
+    return {configured: false, source: 'none', keyHint: null};
+  }
 
-  app.get('/api/hub/inspect', async (req, res) => {
-    const rawRepo = typeof req.query.repo === 'string' ? req.query.repo : '';
-    const slug = parseRepoSlug(rawRepo);
-    if (!slug) {
-      res.status(400).json({error: 'Enter a valid GitHub repository URL or owner/repo slug.'});
+  function requireApiKey(req: Request, res: Response, next: NextFunction): void {
+    const authStatus = getAuthSource();
+    if (!authStatus.configured) {
+      res.status(503).json({
+        error: 'API key is not configured yet. Generate a key in the API tab or set ESPDECK_API_KEY in Secrets.',
+      });
       return;
     }
+    const candidate = extractApiKeyFromHeaders(
+      req.header('authorization'),
+      req.header('x-api-key'),
+    );
+    if (!verifyApiKey(candidate, process.env.ESPDECK_API_KEY, hubStore.apiAuth)) {
+      res.status(401).json({
+        error: 'Invalid or missing API key. Pass Authorization: Bearer <key> or X-API-Key: <key>.',
+      });
+      return;
+    }
+    next();
+  }
 
-    try {
-      const [repoRes, releaseRes] = await Promise.all([
-        fetch(`https://api.github.com/repos/${slug}`, {
-          headers: {
-            Accept: 'application/vnd.github+json',
-            'User-Agent': 'ESPDeck-WebSerial-Flasher',
-          },
-          signal: AbortSignal.timeout(7000),
-        }),
-        fetch(`https://api.github.com/repos/${slug}/releases/latest`, {
-          headers: {
-            Accept: 'application/vnd.github+json',
-            'User-Agent': 'ESPDeck-WebSerial-Flasher',
-          },
-          signal: AbortSignal.timeout(7000),
-        }),
-      ]);
-
-      if (!repoRes.ok) {
-        res.status(repoRes.status === 404 ? 404 : 502).json({
-          error:
-            repoRes.status === 404
-              ? `Repository "${slug}" was not found on GitHub.`
-              : `GitHub returned ${repoRes.status} while inspecting ${slug}. You can still fill the details manually.`,
-        });
-        return;
-      }
-
-      const repoJson = (await repoRes.json()) as {
-        full_name?: string;
-        name?: string;
-        description?: string | null;
-        html_url?: string;
-        homepage?: string | null;
-        stargazers_count?: number;
-        forks_count?: number;
-        pushed_at?: string;
-        topics?: string[];
-        license?: {spdx_id?: string; name?: string} | null;
+  function buildFullAnalyticsPayload(windowDays = 14) {
+    const summary = buildAnalyticsSummary(hubStore.analytics, windowDays);
+    const repoIds = new Set<string>([
+      ...Object.keys(REPO_ALLOWLIST),
+      'custom',
+      ...Object.keys(hubStore.repoStats),
+      ...Object.keys(hubStore.analytics.repoTraffic),
+      ...hubStore.submissions
+        .filter((s) => s.status === 'approved')
+        .map((s) => slugifyRepoId(s.repo)),
+    ]);
+    const repoStats: Record<
+      string,
+      {visits: number; uniqueUsers: number; installs: number; votes: number}
+    > = {};
+    for (const id of repoIds) {
+      const traffic = hubStore.analytics.repoTraffic[id];
+      const hub = hubStore.repoStats[id];
+      repoStats[id] = {
+        visits: traffic?.visits ?? 0,
+        uniqueUsers: traffic?.uniqueHashes.length ?? 0,
+        installs: hub?.installs ?? 0,
+        votes: hub?.votes ?? 0,
       };
+    }
+    return {...summary, repoStats};
+  }
 
-      let latestTag: string | null = null;
-      let binAssets: Array<{name: string; size: number; downloadUrl: string; isBinary: boolean}> = [];
-      if (releaseRes.ok) {
-        const relJson = (await releaseRes.json()) as {
-          tag_name?: string;
-          assets?: Array<{name: string; size: number; browser_download_url: string}>;
-        };
-        latestTag = relJson.tag_name ?? null;
-        binAssets = (relJson.assets ?? [])
-          .filter((a) => /\.(bin|zip)$/i.test(a.name))
-          .slice(0, 30)
-          .map((a) => ({
-            name: a.name,
-            size: a.size,
-            downloadUrl: a.browser_download_url,
-            isBinary: /\.bin$/i.test(a.name),
-          }));
-      }
+  async function inspectGitHubRepo(slug: string) {
+    const [repoRes, releaseRes] = await Promise.all([
+      fetch(`https://api.github.com/repos/${slug}`, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'ESPDeck-WebSerial-Flasher',
+        },
+        signal: AbortSignal.timeout(7000),
+      }),
+      fetch(`https://api.github.com/repos/${slug}/releases/latest`, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'ESPDeck-WebSerial-Flasher',
+        },
+        signal: AbortSignal.timeout(7000),
+      }),
+    ]);
 
-      const combinedText = [
-        repoJson.name ?? '',
-        repoJson.description ?? '',
-        ...(repoJson.topics ?? []),
-        ...binAssets.map((a) => a.name),
-      ].join(' ');
+    if (!repoRes.ok) {
+      return {
+        ok: false as const,
+        status: repoRes.status,
+      };
+    }
 
-      res.json({
+    const repoJson = (await repoRes.json()) as {
+      full_name?: string;
+      name?: string;
+      description?: string | null;
+      html_url?: string;
+      homepage?: string | null;
+      stargazers_count?: number;
+      forks_count?: number;
+      pushed_at?: string;
+      topics?: string[];
+      license?: {spdx_id?: string; name?: string} | null;
+    };
+
+    let latestTag: string | null = null;
+    let binAssets: Array<{name: string; size: number; downloadUrl: string; isBinary: boolean}> = [];
+    if (releaseRes.ok) {
+      const relJson = (await releaseRes.json()) as {
+        tag_name?: string;
+        assets?: Array<{name: string; size: number; browser_download_url: string}>;
+      };
+      latestTag = relJson.tag_name ?? null;
+      binAssets = (relJson.assets ?? [])
+        .filter((a) => /\.(bin|zip)$/i.test(a.name))
+        .slice(0, 30)
+        .map((a) => ({
+          name: a.name,
+          size: a.size,
+          downloadUrl: a.browser_download_url,
+          isBinary: /\.bin$/i.test(a.name),
+        }));
+    }
+
+    const combinedText = [
+      repoJson.name ?? '',
+      repoJson.description ?? '',
+      ...(repoJson.topics ?? []),
+      ...binAssets.map((a) => a.name),
+    ].join(' ');
+
+    return {
+      ok: true as const,
+      data: {
         repo: repoJson.full_name || slug,
         repoUrl: repoJson.html_url || `https://github.com/${slug}`,
         name: repoJson.name || slug.split('/')[1],
@@ -405,7 +474,419 @@ async function createApp() {
         binAssets,
         hasMergedBin: binAssets.some((a) => a.isBinary),
         detectedChips: detectChips(combinedText),
+      },
+    };
+  }
+
+  function findSubmissionByIdOrSlug(idOrSlug: string): StoredSubmission | undefined {
+    const decoded = idOrSlug.trim().toLowerCase();
+    return hubStore.submissions.find(
+      (item) =>
+        item.id.toLowerCase() === decoded ||
+        slugifyRepoId(item.repo) === decoded ||
+        item.repo.toLowerCase() === decoded,
+    );
+  }
+
+  app.get('/api/health', (_req, res) => {
+    res.json({status: 'ok'});
+  });
+
+  app.get('/api/hub/state', (_req, res) => {
+    res.json({
+      repoStats: hubStore.repoStats,
+      submissions: hubStore.submissions,
+    });
+  });
+
+  // ---- API v1 Auth Management ----
+  app.get('/api/v1/auth/status', (_req, res) => {
+    res.json(getAuthSource());
+  });
+
+  app.post('/api/v1/auth/claim', (req, res) => {
+    const envKey = (process.env.ESPDECK_API_KEY ?? '').trim();
+    if (envKey) {
+      res.status(409).json({error: 'API key is already managed by the ESPDECK_API_KEY environment secret.'});
+      return;
+    }
+    if (hubStore.apiAuth) {
+      res.status(409).json({error: 'An API key has already been claimed. Use Rotate with the current key.'});
+      return;
+    }
+    const customRaw = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+    if (customRaw && customRaw.length < 16) {
+      res.status(400).json({error: 'Custom API key must be at least 16 characters.'});
+      return;
+    }
+    const plainKey = customRaw || generateApiKey();
+    hubStore.apiAuth = hashApiKey(plainKey);
+    saveHubStore(hubStore);
+    res.status(201).json({
+      apiKey: plainKey,
+      keyHint: hubStore.apiAuth.keyHint,
+      source: 'claimed',
+      message: 'Save this key now — only its hash is stored on the server.',
+    });
+  });
+
+  app.post('/api/v1/auth/rotate', requireApiKey, (req, res) => {
+    const envKey = (process.env.ESPDECK_API_KEY ?? '').trim();
+    if (envKey) {
+      res.status(409).json({error: 'Cannot rotate while ESPDECK_API_KEY environment secret is set.'});
+      return;
+    }
+    const customRaw = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+    if (customRaw && customRaw.length < 16) {
+      res.status(400).json({error: 'Custom API key must be at least 16 characters.'});
+      return;
+    }
+    const plainKey = customRaw || generateApiKey();
+    hubStore.apiAuth = hashApiKey(plainKey);
+    saveHubStore(hubStore);
+    res.json({
+      apiKey: plainKey,
+      keyHint: hubStore.apiAuth.keyHint,
+      source: 'claimed',
+      message: 'API key rotated. Update your clients with this new key.',
+    });
+  });
+
+  // ---- API v1 Visit & New-User Tracking ----
+  app.post('/api/v1/track', (req, res) => {
+    const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const ipKey = crypto.createHash('sha256').update(rawIp).digest('hex').slice(0, 16);
+    const nowMs = Date.now();
+    const rate = trackRateMap.get(ipKey);
+    if (rate && rate.resetAt > nowMs) {
+      if (rate.count >= 120) {
+        res.status(429).json({error: 'Too many tracking events'});
+        return;
+      }
+      rate.count += 1;
+    } else {
+      trackRateMap.set(ipKey, {count: 1, resetAt: nowMs + 60_000});
+      if (trackRateMap.size > 5000) {
+        for (const [k, v] of trackRateMap.entries()) {
+          if (v.resetAt <= nowMs) trackRateMap.delete(k);
+        }
+      }
+    }
+
+    const body = (req.body ?? {}) as {
+      visitorId?: unknown;
+      repoId?: unknown;
+      kind?: unknown;
+    };
+    const rawVisitor = typeof body.visitorId === 'string' ? body.visitorId.trim() : '';
+    if (!rawVisitor || rawVisitor.length < 8 || rawVisitor.length > 128) {
+      res.status(400).json({error: 'visitorId (8–128 chars) is required.'});
+      return;
+    }
+    const kind = body.kind === 'repo_view' ? 'repo_view' : 'visit';
+    const repoId = typeof body.repoId === 'string' ? body.repoId.trim().toLowerCase() : null;
+
+    const result = recordVisitEvent(hubStore.analytics, {
+      visitorToken: rawVisitor,
+      repoId,
+      kind,
+    });
+    saveHubStore(hubStore);
+
+    const summary = buildAnalyticsSummary(hubStore.analytics, 14);
+    res.json({
+      recorded: true,
+      isNewUser: result.isNewUser,
+      totalVisits: summary.totalVisits,
+      uniqueUsers: summary.uniqueUsers,
+      newUsersToday: summary.newUsersToday,
+      newUsers7d: summary.newUsers7d,
+      newUsers30d: summary.newUsers30d,
+    });
+  });
+
+  app.get('/api/v1/analytics', (req, res) => {
+    const rawDays = Number(req.query.days ?? 14);
+    const days = Number.isFinite(rawDays) ? Math.min(90, Math.max(1, Math.round(rawDays))) : 14;
+    const payload = buildFullAnalyticsPayload(days);
+    const repoFilter = typeof req.query.repo === 'string' ? req.query.repo.trim().toLowerCase() : '';
+    if (repoFilter) {
+      const normalizedId = repoFilter.includes('/') ? slugifyRepoId(repoFilter) : repoFilter;
+      res.json({
+        ...payload,
+        repo: {
+          id: normalizedId,
+          ...(payload.repoStats[normalizedId] ?? {visits: 0, uniqueUsers: 0, installs: 0, votes: 0}),
+        },
       });
+      return;
+    }
+    res.json(payload);
+  });
+
+  // ---- API v1 Repository Directory & CRUD ----
+  app.get('/api/v1/repos', (req, res) => {
+    const statusFilter = String(req.query.status ?? 'all').toLowerCase();
+    const builtIn = Object.entries(REPO_ALLOWLIST).map(([id, repo]) => ({
+      id,
+      repo,
+      repoUrl: `https://github.com/${repo}`,
+      source: 'built-in' as const,
+      status: 'approved' as const,
+      stats: {
+        visits: hubStore.analytics.repoTraffic[id]?.visits ?? 0,
+        uniqueUsers: hubStore.analytics.repoTraffic[id]?.uniqueHashes.length ?? 0,
+        installs: hubStore.repoStats[id]?.installs ?? 0,
+        votes: hubStore.repoStats[id]?.votes ?? 0,
+      },
+    }));
+
+    const community = hubStore.submissions
+      .filter((item) => statusFilter === 'all' || item.status === statusFilter)
+      .map((item) => {
+        const fwId = slugifyRepoId(item.repo);
+        return {
+          ...item,
+          fwId,
+          source: 'community' as const,
+          stats: {
+            visits: hubStore.analytics.repoTraffic[fwId]?.visits ?? 0,
+            uniqueUsers: hubStore.analytics.repoTraffic[fwId]?.uniqueHashes.length ?? 0,
+            installs: hubStore.repoStats[fwId]?.installs ?? 0,
+            votes: hubStore.repoStats[fwId]?.votes ?? 0,
+          },
+        };
+      });
+
+    const items = statusFilter === 'pending' ? community : [...builtIn, ...community];
+    res.json({
+      count: items.length,
+      repos: items,
+      analytics: buildAnalyticsSummary(hubStore.analytics, 14),
+    });
+  });
+
+  app.post('/api/v1/repos', requireApiKey, async (req, res) => {
+    const parsed = normalizeApiRepoPayload(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({error: parsed.error});
+      return;
+    }
+
+    const input = parsed.data;
+    const builtInMatch = Object.values(REPO_ALLOWLIST).find(
+      (repo) => repo.toLowerCase() === input.repo.toLowerCase(),
+    );
+    if (builtInMatch) {
+      res.status(409).json({
+        error: `${builtInMatch} is already a built-in repository in ESPDeck.`,
+        analytics: buildAnalyticsSummary(hubStore.analytics, 14),
+      });
+      return;
+    }
+
+    let ghData:
+      | {
+          repo: string;
+          repoUrl: string;
+          name: string;
+          description: string;
+          stars: number;
+          license: string | null;
+          latestTag: string | null;
+          hasMergedBin: boolean;
+          detectedChips: string[];
+        }
+      | null = null;
+
+    if (input.fetchGithub && (!input.name || !input.tagline || !input.chips)) {
+      try {
+        const inspected = await inspectGitHubRepo(input.repo);
+        if (inspected.ok) {
+          ghData = inspected.data;
+        }
+      } catch {
+        // Fallback cleanly to provided/default fields if GitHub is unreachable
+      }
+    }
+
+    const canonicalSlug = ghData?.repo ?? input.repo;
+    const repoName = input.name ?? ghData?.name ?? canonicalSlug.split('/')[1];
+    const repoTagline =
+      input.tagline ??
+      (ghData?.description ? ghData.description.slice(0, 180) : '') ??
+      '';
+    const finalTagline =
+      repoTagline.length >= 8
+        ? repoTagline
+        : `Community ESP32 firmware repository (${canonicalSlug}).`;
+    const finalChips =
+      input.chips && input.chips.length > 0
+        ? input.chips
+        : ghData?.detectedChips && ghData.detectedChips.length > 0
+          ? ghData.detectedChips
+          : ['ESP32', 'ESP32-S3'];
+
+    const existing = hubStore.submissions.find(
+      (item) => item.repo.toLowerCase() === canonicalSlug.toLowerCase(),
+    );
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (existing) {
+      existing.name = repoName;
+      existing.tagline = finalTagline;
+      existing.category = input.category;
+      existing.chips = finalChips;
+      existing.defaultOffset = input.defaultOffset;
+      existing.defaultBaud = input.defaultBaud;
+      existing.hasReleaseBin = input.hasReleaseBin ?? ghData?.hasMergedBin ?? existing.hasReleaseBin;
+      existing.latestTag = input.latestTag ?? ghData?.latestTag ?? existing.latestTag;
+      existing.stars = input.stars ?? ghData?.stars ?? existing.stars;
+      existing.license = input.license ?? ghData?.license ?? existing.license;
+      if (input.notes) existing.notes = input.notes;
+      existing.status = input.status;
+      if (input.status === 'approved' && !existing.approvedAt) {
+        existing.approvedAt = today;
+      }
+      saveHubStore(hubStore);
+      res.status(200).json({
+        action: 'updated',
+        repo: {...existing, fwId: slugifyRepoId(existing.repo)},
+        analytics: buildAnalyticsSummary(hubStore.analytics, 14),
+      });
+      return;
+    }
+
+    const created: StoredSubmission = {
+      id: `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      repo: canonicalSlug,
+      repoUrl: `https://github.com/${canonicalSlug}`,
+      name: repoName,
+      tagline: finalTagline,
+      category: input.category,
+      chips: finalChips,
+      defaultOffset: input.defaultOffset,
+      defaultBaud: input.defaultBaud,
+      hasReleaseBin: input.hasReleaseBin ?? ghData?.hasMergedBin ?? false,
+      latestTag: input.latestTag ?? ghData?.latestTag ?? undefined,
+      stars: input.stars ?? ghData?.stars ?? undefined,
+      license: input.license ?? ghData?.license ?? undefined,
+      submitterHandle: input.submitterHandle,
+      notes: input.notes,
+      votes: 1,
+      status: input.status,
+      createdAt: today,
+      approvedAt: input.status === 'approved' ? today : undefined,
+    };
+
+    hubStore.submissions.unshift(created);
+    saveHubStore(hubStore);
+    res.status(201).json({
+      action: 'created',
+      repo: {...created, fwId: slugifyRepoId(created.repo)},
+      analytics: buildAnalyticsSummary(hubStore.analytics, 14),
+    });
+  });
+
+  const handleUpdateRepo = (req: Request, res: Response) => {
+    const rawTarget = req.params.idOrSlug;
+    const sub = findSubmissionByIdOrSlug(rawTarget);
+    if (!sub) {
+      res.status(404).json({error: `Community repository "${rawTarget}" not found.`});
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    if (typeof body.name === 'string' && body.name.trim().length >= 2) {
+      sub.name = body.name.trim().slice(0, 64);
+    }
+    if (typeof body.tagline === 'string' && body.tagline.trim().length >= 8) {
+      sub.tagline = body.tagline.trim().slice(0, 180);
+    }
+    if (typeof body.category === 'string' && VALID_CATEGORIES.has(body.category as never)) {
+      sub.category = body.category;
+    }
+    if (Array.isArray(body.chips)) {
+      const nextChips = body.chips
+        .map((c) => String(c).trim().toUpperCase())
+        .filter((c) => VALID_CHIPS.has(c as never));
+      if (nextChips.length > 0) sub.chips = Array.from(new Set(nextChips));
+    }
+    if (typeof body.defaultOffset === 'string' && /^0x[0-9a-f]+$/i.test(body.defaultOffset.trim())) {
+      sub.defaultOffset = body.defaultOffset.trim();
+    }
+    if (ALLOWED_BAUDS.has(Number(body.defaultBaud))) {
+      sub.defaultBaud = Number(body.defaultBaud);
+    }
+    if (typeof body.hasReleaseBin === 'boolean') {
+      sub.hasReleaseBin = body.hasReleaseBin;
+    }
+    if (typeof body.latestTag === 'string') {
+      sub.latestTag = body.latestTag.trim().slice(0, 32) || undefined;
+    }
+    if (Number.isFinite(Number(body.stars)) && Number(body.stars) >= 0) {
+      sub.stars = Math.round(Number(body.stars));
+    }
+    if (typeof body.license === 'string') {
+      sub.license = body.license.trim().slice(0, 24) || undefined;
+    }
+    if (typeof body.notes === 'string') {
+      sub.notes = body.notes.trim().slice(0, 320);
+    }
+    if (body.status === 'approved' || body.status === 'pending') {
+      sub.status = body.status;
+      if (body.status === 'approved' && !sub.approvedAt) {
+        sub.approvedAt = new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    saveHubStore(hubStore);
+    res.json({
+      action: 'updated',
+      repo: {...sub, fwId: slugifyRepoId(sub.repo)},
+      analytics: buildAnalyticsSummary(hubStore.analytics, 14),
+    });
+  };
+
+  app.patch('/api/v1/repos/:idOrSlug', requireApiKey, handleUpdateRepo);
+  app.put('/api/v1/repos/:idOrSlug', requireApiKey, handleUpdateRepo);
+
+  app.delete('/api/v1/repos/:idOrSlug', requireApiKey, (req, res) => {
+    const rawTarget = req.params.idOrSlug;
+    const sub = findSubmissionByIdOrSlug(rawTarget);
+    if (!sub) {
+      res.status(404).json({error: `Community repository "${rawTarget}" not found.`});
+      return;
+    }
+    hubStore.submissions = hubStore.submissions.filter((item) => item.id !== sub.id);
+    saveHubStore(hubStore);
+    res.json({
+      action: 'deleted',
+      id: sub.id,
+      repo: sub.repo,
+      analytics: buildAnalyticsSummary(hubStore.analytics, 14),
+    });
+  });
+
+  app.get('/api/hub/inspect', async (req, res) => {
+    const rawRepo = typeof req.query.repo === 'string' ? req.query.repo : '';
+    const slug = parseRepoSlug(rawRepo);
+    if (!slug) {
+      res.status(400).json({error: 'Enter a valid GitHub repository URL or owner/repo slug.'});
+      return;
+    }
+
+    try {
+      const inspected = await inspectGitHubRepo(slug);
+      if (!inspected.ok) {
+        res.status(inspected.status === 404 ? 404 : 502).json({
+          error:
+            inspected.status === 404
+              ? `Repository "${slug}" was not found on GitHub.`
+              : `GitHub returned ${inspected.status} while inspecting ${slug}. You can still fill the details manually.`,
+        });
+        return;
+      }
+      res.json(inspected.data);
     } catch (err) {
       res.status(502).json({
         error:
@@ -443,7 +924,10 @@ async function createApp() {
   });
 
   app.post('/api/hub/requests', (req, res) => {
-    const body = (req.body ?? {}) as Partial<StoredSubmission> & {repoInput?: string};
+    const body = (req.body ?? {}) as Partial<StoredSubmission> & {
+      repoInput?: string;
+      approveImmediately?: boolean;
+    };
     const slug = parseRepoSlug(String(body.repo || body.repoInput || ''));
     if (!slug) {
       res.status(400).json({error: 'Provide a valid GitHub repository URL or owner/repo.'});
@@ -473,15 +957,17 @@ async function createApp() {
     }
 
     const rawCategory = String(body.category ?? 'utilities');
-    const category = VALID_CATEGORIES.has(rawCategory) ? rawCategory : 'utilities';
+    const category = VALID_CATEGORIES.has(rawCategory as never) ? rawCategory : 'utilities';
     const rawChips = Array.isArray(body.chips) ? body.chips.map(String) : [];
-    const chips = rawChips.filter((c) => VALID_CHIPS.has(c));
+    const chips = rawChips.filter((c) => VALID_CHIPS.has(c as never));
     const offset = /^0x[0-9a-f]+$/i.test(String(body.defaultOffset ?? '').trim())
       ? String(body.defaultOffset).trim()
       : '0x0';
-    const allowedBauds = new Set([115200, 230400, 460800, 921600, 1500000]);
     const baudNum = Number(body.defaultBaud);
-    const defaultBaud = allowedBauds.has(baudNum) ? baudNum : 921600;
+    const defaultBaud = ALLOWED_BAUDS.has(baudNum) ? baudNum : 921600;
+    const today = new Date().toISOString().slice(0, 10);
+    const approveImmediately = Boolean(body.approveImmediately);
+    const dossier = sanitizeCustomDossier(body.dossier);
 
     const created: StoredSubmission = {
       id: `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -500,13 +986,31 @@ async function createApp() {
       submitterHandle: String(body.submitterHandle ?? '@community').trim().slice(0, 40) || '@community',
       notes: String(body.notes ?? '').trim().slice(0, 320),
       votes: 1,
-      status: 'pending',
-      createdAt: new Date().toISOString().slice(0, 10),
+      status: approveImmediately ? 'approved' : 'pending',
+      createdAt: today,
+      approvedAt: approveImmediately ? today : undefined,
+      dossier,
     };
 
     hubStore.submissions.unshift(created);
     saveHubStore(hubStore);
     res.status(201).json(created);
+  });
+
+  app.patch('/api/hub/requests/:id/guide', (req, res) => {
+    const sub = findSubmissionByIdOrSlug(req.params.id);
+    if (!sub) {
+      res.status(404).json({error: 'Project not found'});
+      return;
+    }
+    const sanitized = sanitizeCustomDossier(req.body?.dossier ?? req.body);
+    if (!sanitized) {
+      res.status(400).json({error: 'Add at least one explanation field to save.'});
+      return;
+    }
+    sub.dossier = {...(sub.dossier ?? {}), ...sanitized};
+    saveHubStore(hubStore);
+    res.json(sub);
   });
 
   app.post('/api/hub/requests/:id/vote', (req, res) => {

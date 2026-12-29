@@ -78,5 +78,84 @@
       "status": "pending",
       "createdAt": "2026-12-26"
     }
-  ]
+  ],
+  "analytics": {
+    "salt": "59c064f177474267800c67cbe63caf04",
+    "totalVisits": 7,
+    "uniqueVisitors": 8,
+    "daily": {
+      "2026-12-29": {
+        "visits": 7,
+        "newUsers": 8
+      }
+    },
+    "visitors": [
+      {
+        "hash": "d6f3d4e20fdf0648ed32343b",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "92f10f1d5565197522941393",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "597e81186d46cf504f4afb39",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "2bd237801c65fdb521f0dc07",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "9bfabbd824bb76bfa430047f",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "8644d0b243c3430bbabe547b",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "0f6ba597e73bf94e99b53cfa",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "ba51ed022bcf25694e4898ff",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      }
+    ],
+    "repoTraffic": {
+      "space-observatory": {
+        "visits": 4,
+        "uniqueHashes": [
+          "d6f3d4e20fdf0648ed32343b",
+          "92f10f1d5565197522941393",
+          "0f6ba597e73bf94e99b53cfa",
+          "ba51ed022bcf25694e4898ff"
+        ]
+      },
+      "bruce": {
+        "visits": 2,
+        "uniqueHashes": [
+          "597e81186d46cf504f4afb39",
+          "2bd237801c65fdb521f0dc07"
+        ]
+      },
+      "ruview": {
+        "visits": 2,
+        "uniqueHashes": [
+          "9bfabbd824bb76bfa430047f",
+          "8644d0b243c3430bbabe547b"
+        ]
+      }
+    }
+  },
+  "apiAuth": null
 }

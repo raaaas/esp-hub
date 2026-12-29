@@ -349,5 +349,7 @@ export function repoSubmissionToFirmwareProject(sub: RepoSubmission): FirmwarePr
     isCommunity: true,
     verified: false,
     hasMergedBin: sub.hasReleaseBin,
+    submissionId: sub.id,
+    customDossier: sub.dossier,
   };
 }
