@@ -1218,7 +1218,7 @@
         ]
       },
       "ruview": {
-        "visits": 13,
+        "visits": 14,
         "uniqueHashes": [
           "9bfabbd824bb76bfa430047f",
           "8644d0b243c3430bbabe547b",
@@ -1227,7 +1227,8 @@
           "c2dce0e685bed105705e4974",
           "3204f2f3a1a0b0d15596c99b",
           "5b2facb0c19479178d820aeb",
-          "43c5ac66e2ce09336ec8686e"
+          "43c5ac66e2ce09336ec8686e",
+          "304309a3fed9c2ab6b982831"
         ]
       },
       "marauder": {
@@ -1253,23 +1254,25 @@
         ]
       },
       "signalsweep": {
-        "visits": 17,
+        "visits": 18,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
           "3f5af27e5de0da27ecea9884",
-          "7bcde3decc66ce49b5c2c61b"
+          "7bcde3decc66ce49b5c2c61b",
+          "304309a3fed9c2ab6b982831"
         ]
       },
       "aiocgate": {
-        "visits": 11,
+        "visits": 12,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
           "fb65432fa9bd360b73fa5f79",
-          "43c5ac66e2ce09336ec8686e"
+          "43c5ac66e2ce09336ec8686e",
+          "304309a3fed9c2ab6b982831"
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
@@ -1299,19 +1302,21 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 8,
+        "visits": 9,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
           "4815969aaec7dac934cf33ec",
-          "43c5ac66e2ce09336ec8686e"
+          "43c5ac66e2ce09336ec8686e",
+          "304309a3fed9c2ab6b982831"
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 6,
+        "visits": 7,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
-          "c2dce0e685bed105705e4974"
+          "c2dce0e685bed105705e4974",
+          "304309a3fed9c2ab6b982831"
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
