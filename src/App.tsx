@@ -312,12 +312,17 @@ export default function App() {
       notes: string;
       approveImmediately?: boolean;
       dossier?: Partial<RepoDossier>;
+      apiKey?: string;
     }) => {
+      const {apiKey, ...body} = payload;
       try {
         const res = await fetch('/api/hub/requests', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(payload),
+          headers: {
+            'Content-Type': 'application/json',
+            ...(apiKey && apiKey.trim() ? {Authorization: `Bearer ${apiKey.trim()}`} : {}),
+          },
+          body: JSON.stringify(body),
         });
         const json = await res.json();
         if (!res.ok) {
@@ -378,18 +383,35 @@ export default function App() {
     [votedRequestIds],
   );
 
-  const handleApproveRequest = useCallback(async (id: string) => {
-    try {
-      const res = await fetch(`/api/hub/requests/${encodeURIComponent(id)}/approve`, {
-        method: 'POST',
-      });
-      if (!res.ok) return;
-      const updated = (await res.json()) as RepoSubmission;
-      setSubmissions((prev) => prev.map((item) => (item.id === id ? updated : item)));
-    } catch {
-      // ignore error
-    }
-  }, []);
+  const handleApproveRequest = useCallback(
+    async (id: string, apiKey?: string): Promise<{ok: boolean; error?: string}> => {
+      const key = (apiKey ?? '').trim();
+      if (!key) {
+        return {ok: false, error: 'Owner API key is required to approve submissions.'};
+      }
+      try {
+        const res = await fetch(`/api/hub/requests/${encodeURIComponent(id)}/approve`, {
+          method: 'POST',
+          headers: {Authorization: `Bearer ${key}`},
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok) {
+          return {
+            ok: false,
+            error:
+              (json as {error?: string} | null)?.error ||
+              `Approve failed (${res.status}). Check the owner API key.`,
+          };
+        }
+        const updated = json as RepoSubmission;
+        setSubmissions((prev) => prev.map((item) => (item.id === id ? updated : item)));
+        return {ok: true};
+      } catch {
+        return {ok: false, error: 'Unable to reach server to approve.'};
+      }
+    },
+    [],
+  );
 
   // Sync CSS theme variables with the active firmware
   useEffect(() => {

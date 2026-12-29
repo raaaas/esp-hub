@@ -344,6 +344,16 @@ async function createApp() {
     return {configured: false, source: 'none', keyHint: null};
   }
 
+  function requestHasValidApiKey(req: Request): boolean {
+    const authStatus = getAuthSource();
+    if (!authStatus.configured) return false;
+    const candidate = extractApiKeyFromHeaders(
+      req.header('authorization'),
+      req.header('x-api-key'),
+    );
+    return verifyApiKey(candidate, process.env.ESPDECK_API_KEY, hubStore.apiAuth);
+  }
+
   function requireApiKey(req: Request, res: Response, next: NextFunction): void {
     const authStatus = getAuthSource();
     if (!authStatus.configured) {
@@ -352,11 +362,7 @@ async function createApp() {
       });
       return;
     }
-    const candidate = extractApiKeyFromHeaders(
-      req.header('authorization'),
-      req.header('x-api-key'),
-    );
-    if (!verifyApiKey(candidate, process.env.ESPDECK_API_KEY, hubStore.apiAuth)) {
+    if (!requestHasValidApiKey(req)) {
       res.status(401).json({
         error: 'Invalid or missing API key. Pass Authorization: Bearer <key> or X-API-Key: <key>.',
       });
@@ -966,7 +972,15 @@ async function createApp() {
     const baudNum = Number(body.defaultBaud);
     const defaultBaud = ALLOWED_BAUDS.has(baudNum) ? baudNum : 921600;
     const today = new Date().toISOString().slice(0, 10);
-    const approveImmediately = Boolean(body.approveImmediately);
+    const wantsImmediatePublish = Boolean(body.approveImmediately);
+    if (wantsImmediatePublish && !requestHasValidApiKey(req)) {
+      res.status(401).json({
+        error:
+          'Only the hub owner can publish a submission immediately. Provide a valid API key, or submit it to the pending queue for review.',
+      });
+      return;
+    }
+    const approveImmediately = wantsImmediatePublish;
     const dossier = sanitizeCustomDossier(body.dossier);
 
     const created: StoredSubmission = {
@@ -1025,7 +1039,7 @@ async function createApp() {
     res.json(sub);
   });
 
-  app.post('/api/hub/requests/:id/approve', (req, res) => {
+  app.post('/api/hub/requests/:id/approve', requireApiKey, (req, res) => {
     const sub = hubStore.submissions.find((item) => item.id === req.params.id);
     if (!sub) {
       res.status(404).json({error: 'Submission not found'});

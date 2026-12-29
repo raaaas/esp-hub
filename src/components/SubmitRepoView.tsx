@@ -13,6 +13,7 @@ import {
   Cpu,
   ExternalLink,
   GitPullRequest,
+  KeyRound,
   Loader2,
   Search,
   Star,
@@ -55,9 +56,10 @@ interface SubmitRepoViewProps {
     notes: string;
     approveImmediately?: boolean;
     dossier?: Partial<RepoDossier>;
+    apiKey?: string;
   }) => Promise<{ok: boolean; error?: string}>;
   onVoteRequest: (id: string) => void;
-  onApproveRequest: (id: string) => Promise<void>;
+  onApproveRequest: (id: string, apiKey?: string) => Promise<{ok: boolean; error?: string}>;
   onInstallApproved: (repoSlug: string) => void;
   onOpenGuide: (fwId: string) => void;
   onBackToNetwork: () => void;
@@ -114,11 +116,15 @@ export function SubmitRepoView({
   const [draft, setDraft] = useState<RepoRequestDraft>(INITIAL_DRAFT);
   const [guide, setGuide] = useState<GuideDraft>(INITIAL_GUIDE);
   const [showMoreGuide, setShowMoreGuide] = useState(false);
-  const [approveImmediately, setApproveImmediately] = useState(true);
+  const [ownerApiKey, setOwnerApiKey] = useState('');
+  const [approveImmediately, setApproveImmediately] = useState(false);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [approveError, setApproveError] = useState<string | null>(null);
   const [errors, setErrors] = useState<ReturnType<typeof validateRepoRequest>['errors']>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<{message: string; fwId: string | null} | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const hasOwnerKey = ownerApiKey.trim().length > 0;
 
   const [inspecting, setInspecting] = useState(false);
   const [inspectError, setInspectError] = useState<string | null>(null);
@@ -183,6 +189,21 @@ export function SubmitRepoView({
     if (errors.chips) setErrors((prev) => ({...prev, chips: undefined}));
   };
 
+  const handleApproveClick = async (id: string) => {
+    setApproveError(null);
+    const key = ownerApiKey.trim();
+    if (!key) {
+      setApproveError('Owner API key is required to approve submissions.');
+      return;
+    }
+    setApprovingId(id);
+    const result = await onApproveRequest(id, key);
+    setApprovingId(null);
+    if (!result.ok) {
+      setApproveError(result.error || 'Approve failed. Check the owner API key.');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
@@ -205,6 +226,7 @@ export function SubmitRepoView({
     });
 
     const fwId = slugifyRepoId(validation.repoSlug);
+    const publishImmediately = approveImmediately && hasOwnerKey;
     setIsSubmitting(true);
     const result = await onSubmitRequest({
       repo: validation.repoSlug,
@@ -220,8 +242,9 @@ export function SubmitRepoView({
       license: inspected?.license ?? undefined,
       submitterHandle: draft.submitterHandle.trim() || '@community',
       notes: draft.notes.trim(),
-      approveImmediately,
+      approveImmediately: publishImmediately,
       dossier,
+      apiKey: publishImmediately ? ownerApiKey.trim() : undefined,
     });
     setIsSubmitting(false);
 
@@ -231,12 +254,12 @@ export function SubmitRepoView({
     }
 
     setSubmitSuccess({
-      message: approveImmediately
+      message: publishImmediately
         ? `${draft.name.trim()} is live in the catalog with its guide page.`
         : `${validation.repoSlug} added to the review queue.`,
-      fwId: approveImmediately ? fwId : null,
+      fwId: publishImmediately ? fwId : null,
     });
-    setQueueTab(approveImmediately ? 'approved' : 'pending');
+    setQueueTab(publishImmediately ? 'approved' : 'pending');
     setDraft(INITIAL_DRAFT);
     setGuide(INITIAL_GUIDE);
     setShowMoreGuide(false);
@@ -711,15 +734,24 @@ export function SubmitRepoView({
                 )}
               </div>
 
-              <label className="flex items-start gap-2.5 border border-[#28e5f5]/25 bg-[#020c10] px-3 py-2.5 text-xs text-[#c8f5fb] cursor-pointer">
+              <label
+                className={`flex items-start gap-2.5 border border-[#28e5f5]/25 bg-[#020c10] px-3 py-2.5 text-xs text-[#c8f5fb] ${
+                  hasOwnerKey ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+                }`}
+              >
                 <input
                   type="checkbox"
-                  checked={approveImmediately}
+                  checked={approveImmediately && hasOwnerKey}
+                  disabled={!hasOwnerKey}
                   onChange={(e) => setApproveImmediately(e.target.checked)}
                   className="mt-0.5 h-3.5 w-3.5 accent-[#28e5f5]"
                 />
                 <span>
                   Publish straight to the Network catalog and create its guide page immediately
+                  <span className="mt-0.5 block font-mono text-[10px] text-[#7ab3bc]">
+                    Owner only — enter your API key in the queue panel. Without it, submissions go
+                    to the pending queue for review.
+                  </span>
                 </span>
               </label>
 
@@ -819,6 +851,38 @@ export function SubmitRepoView({
               </div>
             </div>
 
+            <div className="flex flex-col gap-1.5 border border-[#28e5f5]/25 bg-[#020a0d] px-3 py-2.5">
+              <label
+                htmlFor="owner-api-key"
+                className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#7ab3bc]"
+              >
+                <KeyRound className="h-3 w-3 text-[#fbbf24]" aria-hidden="true" />
+                <span>Owner API key (kept in memory only)</span>
+              </label>
+              <input
+                id="owner-api-key"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                value={ownerApiKey}
+                onChange={(e) => {
+                  setOwnerApiKey(e.target.value);
+                  setApproveError(null);
+                }}
+                placeholder="ESPDECK_API_KEY — required to approve or publish immediately"
+                className="border border-[#28e5f5]/25 bg-[#020b0e] px-2.5 py-1.5 font-mono text-xs text-[#e8fcff] placeholder-[#5c8d96] outline-none focus:border-[#28e5f5]"
+              />
+              {approveError && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-1.5 font-mono text-[11px] text-[#ff9c9a]"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{approveError}</span>
+                </div>
+              )}
+            </div>
+
             <div className="custom-scroll flex max-h-[680px] flex-col gap-2.5 overflow-y-auto border border-[#28e5f5]/35 bg-[#031217]/95 p-3">
               {shownQueue.length === 0 ? (
                 <div className="px-4 py-12 text-center font-mono text-xs text-[#7ab3bc]">
@@ -906,10 +970,16 @@ export function SubmitRepoView({
                         {item.status === 'pending' ? (
                           <button
                             type="button"
-                            onClick={() => onApproveRequest(item.id)}
-                            className="chamfer-sm border border-[#4ade80]/55 bg-[#072115] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#86efac] transition-colors hover:border-[#4ade80] hover:bg-[#4ade80] hover:text-[#031209] cursor-pointer whitespace-nowrap"
+                            onClick={() => handleApproveClick(item.id)}
+                            disabled={!hasOwnerKey || approvingId === item.id}
+                            title={
+                              hasOwnerKey
+                                ? undefined
+                                : 'Enter the owner API key above to approve submissions'
+                            }
+                            className="chamfer-sm border border-[#4ade80]/55 bg-[#072115] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#86efac] transition-colors hover:border-[#4ade80] hover:bg-[#4ade80] hover:text-[#031209] cursor-pointer whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#4ade80]/55 disabled:hover:bg-[#072115] disabled:hover:text-[#86efac]"
                           >
-                            Approve to Nodes
+                            {approvingId === item.id ? 'Approving…' : 'Approve to Nodes'}
                           </button>
                         ) : (
                           <div className="flex items-center gap-1.5">
