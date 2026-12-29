@@ -339,12 +339,12 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 441,
-    "uniqueVisitors": 423,
+    "totalVisits": 443,
+    "uniqueVisitors": 425,
     "daily": {
       "2026-12-29": {
-        "visits": 441,
-        "newUsers": 423
+        "visits": 443,
+        "newUsers": 425
       }
     },
     "visitors": [
@@ -2462,11 +2462,21 @@
         "hash": "c3bb196c4f255a5c3b53b358",
         "firstSeen": "2026-12-29",
         "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "6588500445c1f047ef0ec317",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "c866e612dd19546fc09350ce",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 477,
+        "visits": 479,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -2876,7 +2886,9 @@
           "63dee959d705149524eba048",
           "95f0121ac54f45eefcdf812b",
           "3d8c48507ffedded572766d4",
-          "c3bb196c4f255a5c3b53b358"
+          "c3bb196c4f255a5c3b53b358",
+          "6588500445c1f047ef0ec317",
+          "c866e612dd19546fc09350ce"
         ]
       },
       "bruce": {
@@ -3064,7 +3076,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 26,
+        "visits": 27,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -3078,7 +3090,8 @@
           "4ff6b118bb9306de5ee3f76c",
           "5e2ada3246b03ed2424605ae",
           "2da8bc3ebf92eaeb5f019817",
-          "63dee959d705149524eba048"
+          "63dee959d705149524eba048",
+          "95f0121ac54f45eefcdf812b"
         ]
       },
       "xiaozhi": {
@@ -3116,7 +3129,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 26,
+        "visits": 27,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -3133,11 +3146,12 @@
           "ef1476570e21a1b2753861a7",
           "a895b5076c38aff166c4d438",
           "6ce125762c2f912f30770069",
-          "2da8bc3ebf92eaeb5f019817"
+          "2da8bc3ebf92eaeb5f019817",
+          "95f0121ac54f45eefcdf812b"
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 23,
+        "visits": 24,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -3151,7 +3165,8 @@
           "937135cc22f956b97a51df9f",
           "1fd4fb4121e953ffe1f892a9",
           "72265488f5d6c1d8c117df8d",
-          "fcb485aa2112c611b38ec925"
+          "fcb485aa2112c611b38ec925",
+          "95f0121ac54f45eefcdf812b"
         ]
       },
       "gh-dchristl-macless-haystack": {
@@ -3194,7 +3209,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 33,
+        "visits": 34,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -3214,7 +3229,8 @@
           "fcb485aa2112c611b38ec925",
           "e0f61bcc02bb4324c517b07d",
           "8ff12d62b342248dd419d07f",
-          "2da8bc3ebf92eaeb5f019817"
+          "2da8bc3ebf92eaeb5f019817",
+          "95f0121ac54f45eefcdf812b"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
@@ -3238,7 +3254,7 @@
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 32,
+        "visits": 33,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -3255,11 +3271,12 @@
           "1d132119c5cbba7e0da8b56f",
           "fcb485aa2112c611b38ec925",
           "e0f61bcc02bb4324c517b07d",
-          "2da8bc3ebf92eaeb5f019817"
+          "2da8bc3ebf92eaeb5f019817",
+          "95f0121ac54f45eefcdf812b"
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 38,
+        "visits": 39,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -3277,7 +3294,8 @@
           "1d132119c5cbba7e0da8b56f",
           "c3e6b2a8adea9a40fa7e220a",
           "e0f61bcc02bb4324c517b07d",
-          "2da8bc3ebf92eaeb5f019817"
+          "2da8bc3ebf92eaeb5f019817",
+          "95f0121ac54f45eefcdf812b"
         ]
       },
       "meshtastic": {
@@ -3319,7 +3337,7 @@
         ]
       },
       "gh-marcho78-offgrid-os": {
-        "visits": 17,
+        "visits": 18,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -3329,7 +3347,8 @@
           "041daa64e3b3b990198c2ac4",
           "1d132119c5cbba7e0da8b56f",
           "5e2ada3246b03ed2424605ae",
-          "b21692e5b4e11da48bf3429a"
+          "b21692e5b4e11da48bf3429a",
+          "95f0121ac54f45eefcdf812b"
         ]
       }
     }
