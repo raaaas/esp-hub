@@ -2306,7 +2306,7 @@
         ]
       },
       "bruce": {
-        "visits": 54,
+        "visits": 55,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -2335,7 +2335,8 @@
           "5d68b46d4396f6e4ed5024b6",
           "5e2ada3246b03ed2424605ae",
           "fd049aaadf2162142f99ef4e",
-          "c56f697836b744963d672f91"
+          "c56f697836b744963d672f91",
+          "271522159f70c0bbd8d6c899"
         ]
       },
       "ruview": {
@@ -2629,7 +2630,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 46,
+        "visits": 48,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -2654,7 +2655,8 @@
           "4ff6b118bb9306de5ee3f76c",
           "5d68b46d4396f6e4ed5024b6",
           "5e2ada3246b03ed2424605ae",
-          "351def901fb6f7a960408622"
+          "351def901fb6f7a960408622",
+          "271522159f70c0bbd8d6c899"
         ]
       },
       "gh-marcho78-offgrid-os": {
