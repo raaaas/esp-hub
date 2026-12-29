@@ -2081,7 +2081,7 @@
         ]
       },
       "ruview": {
-        "visits": 32,
+        "visits": 33,
         "uniqueHashes": [
           "9bfabbd824bb76bfa430047f",
           "8644d0b243c3430bbabe547b",
@@ -2106,7 +2106,7 @@
         ]
       },
       "marauder": {
-        "visits": 37,
+        "visits": 38,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -2126,7 +2126,7 @@
         ]
       },
       "custom": {
-        "visits": 30,
+        "visits": 31,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -2148,7 +2148,7 @@
         ]
       },
       "signalsweep": {
-        "visits": 33,
+        "visits": 34,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -2170,7 +2170,7 @@
         ]
       },
       "aiocgate": {
-        "visits": 22,
+        "visits": 23,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -2187,7 +2187,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 22,
+        "visits": 23,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -2228,7 +2228,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 21,
+        "visits": 22,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -2245,7 +2245,7 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 20,
+        "visits": 21,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -2262,7 +2262,7 @@
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 17,
+        "visits": 18,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -2278,7 +2278,7 @@
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
-        "visits": 15,
+        "visits": 16,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -2345,7 +2345,7 @@
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 34,
+        "visits": 35,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -2392,7 +2392,7 @@
         ]
       },
       "gh-marcho78-offgrid-os": {
-        "visits": 14,
+        "visits": 15,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
