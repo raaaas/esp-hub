@@ -315,11 +315,11 @@
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
     "totalVisits": 10,
-    "uniqueVisitors": 12,
+    "uniqueVisitors": 13,
     "daily": {
       "2026-12-29": {
         "visits": 10,
-        "newUsers": 12
+        "newUsers": 13
       }
     },
     "visitors": [
@@ -382,11 +382,16 @@
         "hash": "a1458aa44706033eeb2c4371",
         "firstSeen": "2026-12-29",
         "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "f49176c366040b51ff1af683",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 8,
+        "visits": 9,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -399,10 +404,11 @@
         ]
       },
       "bruce": {
-        "visits": 2,
+        "visits": 3,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
-          "2bd237801c65fdb521f0dc07"
+          "2bd237801c65fdb521f0dc07",
+          "a1458aa44706033eeb2c4371"
         ]
       },
       "ruview": {
@@ -414,13 +420,13 @@
         ]
       },
       "marauder": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371"
         ]
       },
       "custom": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371"
         ]
@@ -432,9 +438,51 @@
         ]
       },
       "aiocgate": {
+        "visits": 2,
+        "uniqueHashes": [
+          "a1458aa44706033eeb2c4371"
+        ]
+      },
+      "gh-risinek-esp32-wifi-penetration-tool": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "xiaozhi": {
         "visits": 1,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371"
+        ]
+      },
+      "gh-openai-openai-live-esp32": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "gh-timbeh-esp32c3-openhaystack": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "gh-dchristl-macless-haystack": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "gh-cyyself-freeeuicc-hw": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "gh-m-abozaid-esp32-c3-adblock": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
         ]
       }
     }
