@@ -318,11 +318,11 @@
   ],
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 21,
+    "totalVisits": 22,
     "uniqueVisitors": 25,
     "daily": {
       "2026-12-29": {
-        "visits": 21,
+        "visits": 22,
         "newUsers": 25
       }
     },
@@ -534,10 +534,11 @@
         ]
       },
       "xiaozhi": {
-        "visits": 3,
+        "visits": 4,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
-          "f49176c366040b51ff1af683"
+          "f49176c366040b51ff1af683",
+          "0f6ba597e73bf94e99b53cfa"
         ]
       },
       "gh-openai-openai-live-esp32": {
