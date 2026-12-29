@@ -316,7 +316,6 @@
       "license": "AGPL-3.0"
     }
   ],
-  "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
     "totalVisits": 44,
@@ -544,7 +543,7 @@
         "lastSeen": "2026-12-29"
       },
       {
-        "hash": "1267957db90ceff12ecab0e6",
+        "hash": "bf5e8aab76c0e15b12e16161",
         "firstSeen": "2026-12-29",
         "lastSeen": "2026-12-29"
       }
@@ -591,7 +590,7 @@
           "c2dce0e685bed105705e4974",
           "8bdfb287cd5b27bb716abccb",
           "f1ca1a71538313f79e5325e2",
-          "1267957db90ceff12ecab0e6"
+          "bf5e8aab76c0e15b12e16161"
         ]
       },
       "bruce": {
