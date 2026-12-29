@@ -1432,7 +1432,7 @@
         ]
       },
       "marauder": {
-        "visits": 19,
+        "visits": 22,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -1440,7 +1440,8 @@
           "c0aa59df1894eb28c7e99c2c",
           "c2dce0e685bed105705e4974",
           "a55cbb123f41830e9a3c0e9c",
-          "d6e2144cf740a22240290b02"
+          "d6e2144cf740a22240290b02",
+          "8cbd02c1c510045fe89c7cfa"
         ]
       },
       "custom": {
@@ -1458,7 +1459,7 @@
         ]
       },
       "signalsweep": {
-        "visits": 20,
+        "visits": 22,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -1466,7 +1467,8 @@
           "3f5af27e5de0da27ecea9884",
           "7bcde3decc66ce49b5c2c61b",
           "304309a3fed9c2ab6b982831",
-          "d6e2144cf740a22240290b02"
+          "d6e2144cf740a22240290b02",
+          "8cbd02c1c510045fe89c7cfa"
         ]
       },
       "aiocgate": {
@@ -1584,7 +1586,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 20,
+        "visits": 21,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -1594,7 +1596,8 @@
           "d6e2144cf740a22240290b02",
           "a90d0f60ce069236216a9fc5",
           "6bf45f3ebcd589d016d85119",
-          "611674de50d48f7d9588f40b"
+          "611674de50d48f7d9588f40b",
+          "8cbd02c1c510045fe89c7cfa"
         ]
       },
       "gh-marcho78-offgrid-os": {
