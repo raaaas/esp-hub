@@ -1245,14 +1245,15 @@
         ]
       },
       "marauder": {
-        "visits": 17,
+        "visits": 18,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
           "c2dce0e685bed105705e4974",
-          "a55cbb123f41830e9a3c0e9c"
+          "a55cbb123f41830e9a3c0e9c",
+          "d6e2144cf740a22240290b02"
         ]
       },
       "custom": {
@@ -1298,13 +1299,14 @@
         ]
       },
       "xiaozhi": {
-        "visits": 13,
+        "visits": 14,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
           "a55cbb123f41830e9a3c0e9c",
           "f2061811b0ed988793cf1cf0",
-          "304309a3fed9c2ab6b982831"
+          "304309a3fed9c2ab6b982831",
+          "d6e2144cf740a22240290b02"
         ]
       },
       "gh-openai-openai-live-esp32": {
