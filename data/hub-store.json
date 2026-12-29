@@ -1476,7 +1476,7 @@
         ]
       },
       "bruce": {
-        "visits": 26,
+        "visits": 27,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -1490,7 +1490,8 @@
           "d6e2144cf740a22240290b02",
           "7cdef5565f72f863117787c2",
           "8cbd02c1c510045fe89c7cfa",
-          "3972f483355e2aff10ba70c5"
+          "3972f483355e2aff10ba70c5",
+          "a0e20bdaf9663dfbf2964fb8"
         ]
       },
       "ruview": {
@@ -1578,7 +1579,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 19,
+        "visits": 20,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -1589,7 +1590,8 @@
           "7cdef5565f72f863117787c2",
           "6bf45f3ebcd589d016d85119",
           "8cbd02c1c510045fe89c7cfa",
-          "3972f483355e2aff10ba70c5"
+          "3972f483355e2aff10ba70c5",
+          "a0e20bdaf9663dfbf2964fb8"
         ]
       },
       "gh-openai-openai-live-esp32": {
