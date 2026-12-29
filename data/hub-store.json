@@ -406,7 +406,7 @@
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 12,
+        "visits": 13,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -422,11 +422,12 @@
         ]
       },
       "bruce": {
-        "visits": 3,
+        "visits": 4,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
-          "a1458aa44706033eeb2c4371"
+          "a1458aa44706033eeb2c4371",
+          "f49176c366040b51ff1af683"
         ]
       },
       "ruview": {
@@ -510,6 +511,18 @@
         ]
       },
       "gh-agamrossen-volanti": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "gh-espargos-esp-sdr": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "meshtastic": {
         "visits": 1,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
