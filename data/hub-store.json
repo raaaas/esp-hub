@@ -1192,7 +1192,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 7,
+        "visits": 8,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -1201,7 +1201,7 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 5,
+        "visits": 6,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -1210,7 +1210,7 @@
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 4,
+        "visits": 5,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974"
@@ -1233,7 +1233,7 @@
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 16,
+        "visits": 17,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -1243,7 +1243,7 @@
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 9,
+        "visits": 10,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -1251,7 +1251,7 @@
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 5,
+        "visits": 6,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
