@@ -2580,7 +2580,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 23,
+        "visits": 24,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -2594,7 +2594,8 @@
           "041daa64e3b3b990198c2ac4",
           "1d132119c5cbba7e0da8b56f",
           "93e0ce95a7b9576a9c1b3ebd",
-          "ef1476570e21a1b2753861a7"
+          "ef1476570e21a1b2753861a7",
+          "a895b5076c38aff166c4d438"
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
@@ -2615,7 +2616,7 @@
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 19,
+        "visits": 20,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -2628,11 +2629,12 @@
           "937135cc22f956b97a51df9f",
           "cec3a9c03a7778f1be6e9d7a",
           "72265488f5d6c1d8c117df8d",
-          "4346f943ab26d3713d097f52"
+          "4346f943ab26d3713d097f52",
+          "a895b5076c38aff166c4d438"
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
-        "visits": 17,
+        "visits": 18,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -2643,7 +2645,8 @@
           "041daa64e3b3b990198c2ac4",
           "cec3a9c03a7778f1be6e9d7a",
           "4ff6b118bb9306de5ee3f76c",
-          "4346f943ab26d3713d097f52"
+          "4346f943ab26d3713d097f52",
+          "a895b5076c38aff166c4d438"
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
@@ -2722,7 +2725,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 51,
+        "visits": 52,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -2749,7 +2752,8 @@
           "5e2ada3246b03ed2424605ae",
           "351def901fb6f7a960408622",
           "271522159f70c0bbd8d6c899",
-          "4346f943ab26d3713d097f52"
+          "4346f943ab26d3713d097f52",
+          "a895b5076c38aff166c4d438"
         ]
       },
       "gh-marcho78-offgrid-os": {
