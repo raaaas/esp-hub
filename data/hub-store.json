@@ -314,12 +314,12 @@
   ],
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 10,
-    "uniqueVisitors": 13,
+    "totalVisits": 11,
+    "uniqueVisitors": 14,
     "daily": {
       "2026-12-29": {
-        "visits": 10,
-        "newUsers": 13
+        "visits": 11,
+        "newUsers": 14
       }
     },
     "visitors": [
@@ -387,11 +387,16 @@
         "hash": "f49176c366040b51ff1af683",
         "firstSeen": "2026-12-29",
         "lastSeen": "2026-12-29"
+      },
+      {
+        "hash": "ac291f663fb97a10f171fa33",
+        "firstSeen": "2026-12-29",
+        "lastSeen": "2026-12-29"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 9,
+        "visits": 10,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -400,7 +405,8 @@
           "6844d74f98b87745a9623b6a",
           "75e1710aadd032507d61eeb8",
           "b2051356f91c32d79a11b118",
-          "a1458aa44706033eeb2c4371"
+          "a1458aa44706033eeb2c4371",
+          "ac291f663fb97a10f171fa33"
         ]
       },
       "bruce": {
@@ -432,7 +438,7 @@
         ]
       },
       "signalsweep": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371"
         ]
@@ -480,6 +486,12 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "gh-seemoo-lab-openhaystack": {
         "visits": 1,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
