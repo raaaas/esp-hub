@@ -468,7 +468,7 @@
         ]
       },
       "bruce": {
-        "visits": 5,
+        "visits": 6,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -522,7 +522,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 2,
+        "visits": 3,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683"
@@ -577,7 +577,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
