@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
  * Refreshes GitHub stars / forks / last-push dates for every repository shown
- * in ESPHub and writes them into data/hub-store.json:
- *   - store.githubStats[lowercase "owner/repo"] = { stars, forks, updatedAt }
- *   - each submission's `stars` and `forks` are updated as well
+ * in ESPHub and writes them to data/github-stats.json.
+ *
+ * The file is intentionally separate from data/hub-store.json so the daily
+ * Action never conflicts with runtime hub-store sync commits made by the
+ * deployed Cloud Run server.
  *
  * Runs daily from .github/workflows/update-repo-stats.yml and can be run
  * locally with:  GITHUB_TOKEN=... node scripts/update-repo-stats.mjs
@@ -12,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const storePath = path.join(root, 'data', 'hub-store.json');
+const statsPath = path.join(root, 'data', 'github-stats.json');
 const catalogPath = path.join(root, 'src', 'data', 'catalog.ts');
 const serverPath = path.join(root, 'server.ts');
 
@@ -23,8 +25,6 @@ const headers = {
   ...(token ? {Authorization: `Bearer ${token}`} : {}),
 };
 
-const store = JSON.parse(fs.readFileSync(storePath, 'utf-8'));
-
 const slugs = new Map();
 function addSlug(raw) {
   if (typeof raw !== 'string') return;
@@ -33,13 +33,28 @@ function addSlug(raw) {
   slugs.set(slug.toLowerCase(), slug);
 }
 
-for (const sub of store.submissions ?? []) addSlug(sub.repo);
+// Community repositories: prefer hub-store.json when available, and always
+// include the curated community list kept in data/community-images.json.
+try {
+  const store = JSON.parse(fs.readFileSync(path.join(root, 'data', 'hub-store.json'), 'utf-8'));
+  for (const sub of store.submissions ?? []) addSlug(sub.repo);
+} catch {
+  // hub-store.json is optional for stats collection
+}
+try {
+  const images = JSON.parse(fs.readFileSync(path.join(root, 'data', 'community-images.json'), 'utf-8'));
+  for (const slug of Object.keys(images)) addSlug(slug);
+} catch {
+  // community-images.json is optional
+}
 
+// Built-in catalog repositories
 const catalog = fs.readFileSync(catalogPath, 'utf-8');
 for (const match of catalog.matchAll(/\brepo:\s*'([A-Za-z0-9._-]+\/[A-Za-z0-9._-]+)'/g)) {
   addSlug(match[1]);
 }
 
+// Allowlisted built-in repositories from server.ts
 const server = fs.readFileSync(serverPath, 'utf-8');
 const allowlistMatch = server.match(/const REPO_ALLOWLIST[^=]*=\s*\{([\s\S]*?)\};/);
 if (allowlistMatch) {
@@ -75,14 +90,14 @@ for (const [key, slug] of [...slugs.entries()].sort(([a], [b]) => a.localeCompar
   await new Promise((resolve) => setTimeout(resolve, 120));
 }
 
-store.githubStats = stats;
-for (const sub of store.submissions ?? []) {
-  const key = String(sub.repo ?? '').toLowerCase();
-  if (stats[key]) {
-    sub.stars = stats[key].stars;
-    sub.forks = stats[key].forks;
-  }
+// Keep the previous value for any repo that failed this run.
+let previous = {};
+try {
+  previous = JSON.parse(fs.readFileSync(statsPath, 'utf-8'));
+} catch {
+  previous = {};
 }
+const merged = {...previous, ...stats};
 
-fs.writeFileSync(storePath, `${JSON.stringify(store, null, 2)}\n`, 'utf-8');
-console.log(`Updated ${Object.keys(stats).length} repos (${failures} failures).`);
+fs.writeFileSync(statsPath, `${JSON.stringify(merged, null, 2)}\n`, 'utf-8');
+console.log(`Updated ${Object.keys(stats).length}/${slugs.size} repos (${failures} failures).`);

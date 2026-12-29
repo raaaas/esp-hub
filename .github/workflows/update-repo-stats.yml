@@ -32,13 +32,13 @@ jobs:
 
       - name: Commit updated stats
         run: |
-          if git diff --quiet -- data/hub-store.json; then
+          if git diff --quiet -- data/github-stats.json; then
             echo "No stats changes to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/hub-store.json
+          git add data/github-stats.json
           git commit -m "chore: refresh GitHub stars & forks"
           for attempt in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0

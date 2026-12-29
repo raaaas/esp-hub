@@ -1,0 +1,107 @@
+{
+  "1technophile/openmqttgateway": {
+    "stars": 4147,
+    "forks": 922,
+    "updatedAt": "2026-12-13"
+  },
+  "78/xiaozhi-esp32": {
+    "stars": 35360,
+    "forks": 8713,
+    "updatedAt": "2026-12-29"
+  },
+  "agamrossen/volanti": {
+    "stars": 508,
+    "forks": 86,
+    "updatedAt": "2026-11-30"
+  },
+  "aircoookie/wled": {
+    "stars": 19385,
+    "forks": 4616,
+    "updatedAt": "2026-12-29"
+  },
+  "b0z0dcl0wn/signalsweep": {
+    "stars": 146,
+    "forks": 22,
+    "updatedAt": "2026-12-26"
+  },
+  "bitmaker-hub/nerdminer_v2": {
+    "stars": 2866,
+    "forks": 677,
+    "updatedAt": "2026-11-15"
+  },
+  "cyyself/freeeuicc-hw": {
+    "stars": 308,
+    "forks": 35,
+    "updatedAt": "2026-12-22"
+  },
+  "dchristl/macless-haystack": {
+    "stars": 2410,
+    "forks": 286,
+    "updatedAt": "2026-12-29"
+  },
+  "espargos/esp-sdr": {
+    "stars": 2229,
+    "forks": 341,
+    "updatedAt": "2026-12-28"
+  },
+  "justcallmekoko/esp32marauder": {
+    "stars": 13618,
+    "forks": 1660,
+    "updatedAt": "2026-12-28"
+  },
+  "keven-crick/esp32-space-observatory": {
+    "stars": 665,
+    "forks": 118,
+    "updatedAt": "2026-12-29"
+  },
+  "m-abozaid/esp32-c3-adblock": {
+    "stars": 4034,
+    "forks": 463,
+    "updatedAt": "2026-12-11"
+  },
+  "marcho78/offgrid-os": {
+    "stars": 16,
+    "forks": 0,
+    "updatedAt": "2026-12-29"
+  },
+  "meshtastic/firmware": {
+    "stars": 8804,
+    "forks": 3054,
+    "updatedAt": "2026-12-29"
+  },
+  "openai/openai-live-esp32": {
+    "stars": 1256,
+    "forks": 158,
+    "updatedAt": "2026-12-29"
+  },
+  "pr3y/bruce": {
+    "stars": 7857,
+    "forks": 2760,
+    "updatedAt": "2026-12-24"
+  },
+  "risinek/esp32-wifi-penetration-tool": {
+    "stars": 3239,
+    "forks": 488,
+    "updatedAt": "2024-02-18"
+  },
+  "ruvnet/ruview": {
+    "stars": 110795,
+    "forks": 14257,
+    "updatedAt": "2026-12-29"
+  },
+  "s1lviu/aiocgate": {
+    "stars": 8,
+    "forks": 1,
+    "updatedAt": "2026-12-29"
+  },
+  "seemoo-lab/openhaystack": {
+    "stars": 15397,
+    "forks": 812,
+    "updatedAt": "2026-08-17"
+  },
+  "timbeh/esp32c3-openhaystack": {
+    "stars": 98,
+    "forks": 12,
+    "updatedAt": "2026-12-19"
+  }
+}

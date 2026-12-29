@@ -155,6 +155,65 @@ const DEFAULT_SUBMISSIONS: StoredSubmission[] = [
 
 const DATA_DIR = path.resolve(__dirname, 'data');
 const STORE_PATH = path.join(DATA_DIR, 'hub-store.json');
+const BASELINE_STATS_PATH = path.join(DATA_DIR, 'stats-baseline.json');
+const GITHUB_STATS_PATH = path.join(DATA_DIR, 'github-stats.json');
+const COMMUNITY_IMAGES_PATH = path.join(DATA_DIR, 'community-images.json');
+
+function readJsonFile<T>(filePath: string, fallback: T): T {
+  try {
+    if (fs.existsSync(filePath)) {
+      return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as T;
+    }
+  } catch (err) {
+    console.warn(`Could not read ${path.basename(filePath)}:`, err);
+  }
+  return fallback;
+}
+
+function normalizeGithubStatsMap(raw: unknown): Record<string, GitHubRepoStats> {
+  const out: Record<string, GitHubRepoStats> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!value || typeof value !== 'object') continue;
+    const entry = value as Partial<GitHubRepoStats>;
+    out[key.toLowerCase()] = {
+      stars: Math.max(0, Number(entry.stars) || 0),
+      forks: Math.max(0, Number(entry.forks) || 0),
+      updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : undefined,
+    };
+  }
+  return out;
+}
+
+function loadBaselineRepoStats(): Record<string, {installs: number; votes: number}> {
+  const raw = readJsonFile<Record<string, {installs?: number; votes?: number}>>(
+    BASELINE_STATS_PATH,
+    {},
+  );
+  const out: Record<string, {installs: number; votes: number}> = {};
+  for (const [id, value] of Object.entries(raw)) {
+    if (!value || typeof value !== 'object') continue;
+    const installs = Math.max(0, Number(value.installs) || 0);
+    const votes = Math.max(0, Number(value.votes) || 0);
+    if (installs > 0 || votes > 0) out[id] = {installs, votes};
+  }
+  return out;
+}
+
+function loadGithubStatsFile(): Record<string, GitHubRepoStats> {
+  return normalizeGithubStatsMap(readJsonFile<unknown>(GITHUB_STATS_PATH, {}));
+}
+
+function loadCommunityImages(): Record<string, string> {
+  const raw = readJsonFile<Record<string, unknown>>(COMMUNITY_IMAGES_PATH, {});
+  const out: Record<string, string> = {};
+  for (const [repo, imageUrl] of Object.entries(raw)) {
+    if (typeof imageUrl === 'string' && imageUrl.trim()) {
+      out[repo.toLowerCase()] = imageUrl.trim();
+    }
+  }
+  return out;
+}
 
 // Optional durable persistence: mirror data/hub-store.json to the GitHub repo so
 // runtime submissions/approvals/votes survive Cloud Run restarts and redeploys.
@@ -186,18 +245,7 @@ function normalizeHubStore(raw: Partial<HubStore>): HubStore {
               : new Date().toISOString(),
         }
       : null;
-  const githubStats: Record<string, GitHubRepoStats> = {};
-  if (raw.githubStats && typeof raw.githubStats === 'object') {
-    for (const [key, value] of Object.entries(raw.githubStats)) {
-      if (!value || typeof value !== 'object') continue;
-      const entry = value as Partial<GitHubRepoStats>;
-      githubStats[key.toLowerCase()] = {
-        stars: Math.max(0, Number(entry.stars) || 0),
-        forks: Math.max(0, Number(entry.forks) || 0),
-        updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : undefined,
-      };
-    }
-  }
+  const githubStats = normalizeGithubStatsMap(raw.githubStats);
   return {
     repoStats: raw.repoStats && typeof raw.repoStats === 'object' ? raw.repoStats : {},
     submissions: Array.isArray(raw.submissions) ? raw.submissions : [...DEFAULT_SUBMISSIONS],
@@ -494,6 +542,34 @@ async function createApp() {
     }
   }
 
+  function getMergedRepoStats(): Record<string, {installs: number; votes: number}> {
+    const baseline = loadBaselineRepoStats();
+    const out: Record<string, {installs: number; votes: number}> = {};
+    const ids = new Set([...Object.keys(baseline), ...Object.keys(hubStore.repoStats)]);
+    for (const id of ids) {
+      const base = baseline[id] ?? {installs: 0, votes: 0};
+      const live = hubStore.repoStats[id] ?? {installs: 0, votes: 0};
+      out[id] = {
+        installs: base.installs + Math.max(0, Number(live.installs) || 0),
+        votes: base.votes + Math.max(0, Number(live.votes) || 0),
+      };
+    }
+    return out;
+  }
+
+  function getEnrichedSubmissions(): StoredSubmission[] {
+    const images = loadCommunityImages();
+    return hubStore.submissions.map((item) => {
+      if (item.imageUrl) return item;
+      const imageUrl = images[item.repo.toLowerCase()];
+      return imageUrl ? {...item, imageUrl} : item;
+    });
+  }
+
+  function getGithubStats(): Record<string, GitHubRepoStats> {
+    return {...hubStore.githubStats, ...loadGithubStatsFile()};
+  }
+
   function resolveAllowedRepo(id: string): string | null {
     if (REPO_ALLOWLIST[id]) return REPO_ALLOWLIST[id];
     const approved = hubStore.submissions.find(
@@ -544,10 +620,11 @@ async function createApp() {
 
   function buildFullAnalyticsPayload(windowDays = 14) {
     const summary = buildAnalyticsSummary(hubStore.analytics, windowDays);
+    const mergedRepoStats = getMergedRepoStats();
     const repoIds = new Set<string>([
       ...Object.keys(REPO_ALLOWLIST),
       'custom',
-      ...Object.keys(hubStore.repoStats),
+      ...Object.keys(mergedRepoStats),
       ...Object.keys(hubStore.analytics.repoTraffic),
       ...hubStore.submissions
         .filter((s) => s.status === 'approved')
@@ -559,7 +636,7 @@ async function createApp() {
     > = {};
     for (const id of repoIds) {
       const traffic = hubStore.analytics.repoTraffic[id];
-      const hub = hubStore.repoStats[id];
+      const hub = mergedRepoStats[id];
       repoStats[id] = {
         visits: traffic?.visits ?? 0,
         uniqueUsers: traffic?.uniqueHashes.length ?? 0,
@@ -674,9 +751,9 @@ async function createApp() {
 
   app.get('/api/hub/state', (_req, res) => {
     res.json({
-      repoStats: hubStore.repoStats,
-      submissions: hubStore.submissions,
-      githubStats: hubStore.githubStats,
+      repoStats: getMergedRepoStats(),
+      submissions: getEnrichedSubmissions(),
+      githubStats: getGithubStats(),
     });
   });
 
@@ -808,6 +885,7 @@ async function createApp() {
   // ---- API v1 Repository Directory & CRUD ----
   app.get('/api/v1/repos', (req, res) => {
     const statusFilter = String(req.query.status ?? 'all').toLowerCase();
+    const mergedRepoStats = getMergedRepoStats();
     const builtIn = Object.entries(REPO_ALLOWLIST).map(([id, repo]) => ({
       id,
       repo,
@@ -817,12 +895,12 @@ async function createApp() {
       stats: {
         visits: hubStore.analytics.repoTraffic[id]?.visits ?? 0,
         uniqueUsers: hubStore.analytics.repoTraffic[id]?.uniqueHashes.length ?? 0,
-        installs: hubStore.repoStats[id]?.installs ?? 0,
-        votes: hubStore.repoStats[id]?.votes ?? 0,
+        installs: mergedRepoStats[id]?.installs ?? 0,
+        votes: mergedRepoStats[id]?.votes ?? 0,
       },
     }));
 
-    const community = hubStore.submissions
+    const community = getEnrichedSubmissions()
       .filter((item) => statusFilter === 'all' || item.status === statusFilter)
       .map((item) => {
         const fwId = slugifyRepoId(item.repo);
@@ -833,8 +911,8 @@ async function createApp() {
           stats: {
             visits: hubStore.analytics.repoTraffic[fwId]?.visits ?? 0,
             uniqueUsers: hubStore.analytics.repoTraffic[fwId]?.uniqueHashes.length ?? 0,
-            installs: hubStore.repoStats[fwId]?.installs ?? 0,
-            votes: hubStore.repoStats[fwId]?.votes ?? 0,
+            installs: mergedRepoStats[fwId]?.installs ?? 0,
+            votes: mergedRepoStats[fwId]?.votes ?? 0,
           },
         };
       });
