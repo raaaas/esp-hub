@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildEspDeckManifest,
+  buildEspHubManifest,
   buildReadmeBadgeMarkdown,
   detectChipsFromText,
   filterAndSortRepos,
@@ -199,13 +199,13 @@ test('formatCompactCount and detectChipsFromText format and parse accurately', (
   assert.deepEqual(detectChipsFromText('Built for ESP32-S3 and ESP32-C6 boards'), ['ESP32-S3', 'ESP32-C6']);
 });
 
-test('buildEspDeckManifest, badge markdown, and submission conversion produce valid outputs', () => {
-  const manifest = JSON.parse(buildEspDeckManifest(SAMPLE_REPOS[0]));
-  assert.equal(manifest.schema, 'espdeck/v1');
+test('buildEspHubManifest, badge markdown, and submission conversion produce valid outputs', () => {
+  const manifest = JSON.parse(buildEspHubManifest(SAMPLE_REPOS[0]));
+  assert.equal(manifest.schema, 'esphub/v1');
   assert.equal(manifest.repo, 'example/alpha');
 
-  const badge = buildReadmeBadgeMarkdown(SAMPLE_REPOS[0], 'https://espdeck.example');
-  assert.match(badge, /Flash%20on-ESPDeck/);
+  const badge = buildReadmeBadgeMarkdown(SAMPLE_REPOS[0], 'https://esphub.example');
+  assert.match(badge, /Flash%20on-ESPHub/);
   assert.match(badge, /fw=alpha/);
 
   const sub: RepoSubmission = {

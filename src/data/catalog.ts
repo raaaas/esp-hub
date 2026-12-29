@@ -1065,7 +1065,7 @@ export const GUIDE_STEPS: GuideStep[] = [
     shortTitle: 'Flash',
     action: 'Keep cable steady',
     detail:
-      'ESPDeck uploads the flasher stub, writes compressed blocks at 921600 baud, and checks the MD5 hash of every written segment. Do not unplug until progress hits 100%.',
+      'ESPHub uploads the flasher stub, writes compressed blocks at 921600 baud, and checks the MD5 hash of every written segment. Do not unplug until progress hits 100%.',
     cameraPos: [3.4, 3.5, 3.4],
     cameraTarget: [0.1, 0.12, 0],
     highlightPart: 'led',

@@ -511,7 +511,7 @@ export const REPO_DOSSIERS: Record<string, RepoDossier> = {
     ],
     bestFor: [
       'Developers flashing local PlatformIO, Arduino IDE, or ESP-IDF builds in a clean browser UI.',
-      'Makers flashing community projects not yet listed in the ESPDeck catalog (like WLED, ESPHome, or Tasmota).',
+      'Makers flashing community projects not yet listed in the ESPHub catalog (like WLED, ESPHome, or Tasmota).',
       'Recovering or wiping bricked boards with a full chip erase.',
     ],
     skipIf: [

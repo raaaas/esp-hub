@@ -45,16 +45,33 @@ import {
   type FlashSegmentInput,
 } from './utils/webSerialFlasher';
 
-const HISTORY_STORAGE_KEY = 'espdeck.flashHistory.v1';
-const LAST_FW_KEY = 'espdeck.lastFirmware.v1';
-const UPVOTED_REPOS_KEY = 'espdeck.upvotedRepos.v1';
-const VOTED_REQUESTS_KEY = 'espdeck.votedRequests.v1';
-const VISITOR_ID_KEY = 'espdeck.visitorId.v1';
-const SESSION_TRACKED_KEY = 'espdeck.sessionTracked.v1';
+const HISTORY_STORAGE_KEY = 'esphub.flashHistory.v1';
+const LAST_FW_KEY = 'esphub.lastFirmware.v1';
+const UPVOTED_REPOS_KEY = 'esphub.upvotedRepos.v1';
+const VOTED_REQUESTS_KEY = 'esphub.votedRequests.v1';
+const VISITOR_ID_KEY = 'esphub.visitorId.v1';
+const SESSION_TRACKED_KEY = 'esphub.sessionTracked.v1';
+
+function readMigratedStorage(key: string): string | null {
+  try {
+    const current = localStorage.getItem(key);
+    if (current !== null) return current;
+    const legacyKey = key.replace(/^esphub\./, 'espdeck.');
+    if (legacyKey === key) return null;
+    const legacy = localStorage.getItem(legacyKey);
+    if (legacy !== null) {
+      localStorage.setItem(key, legacy);
+      localStorage.removeItem(legacyKey);
+    }
+    return legacy;
+  } catch {
+    return null;
+  }
+}
 
 function getOrCreateVisitorId(): string {
   try {
-    const existing = localStorage.getItem(VISITOR_ID_KEY);
+    const existing = readMigratedStorage(VISITOR_ID_KEY);
     if (existing && existing.length >= 8) return existing;
     const generated =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -69,7 +86,7 @@ function getOrCreateVisitorId(): string {
 
 function loadStringArray(key: string): string[] {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = readMigratedStorage(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
@@ -88,7 +105,7 @@ function saveStringArray(key: string, items: string[]): void {
 
 function loadHistory(): FlashHistoryItem[] {
   try {
-    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    const raw = readMigratedStorage(HISTORY_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -117,7 +134,7 @@ function getInitialFirmwareId(): string {
     const params = new URLSearchParams(window.location.search);
     const fw = params.get('fw');
     if (fw) return fw;
-    return localStorage.getItem(LAST_FW_KEY) || 'space-observatory';
+    return readMigratedStorage(LAST_FW_KEY) || 'space-observatory';
   } catch {
     return 'space-observatory';
   }
@@ -775,7 +792,7 @@ export default function App() {
         }
       } else if (selectedAsset) {
         setStatusLabel(`Downloading ${selectedAsset.name}...`);
-        appendLog('info', `Fetching ${selectedAsset.name} via ESPDeck release proxy...`);
+        appendLog('info', `Fetching ${selectedAsset.name} via ESPHub release proxy...`);
         const res = await fetch(
           `/api/firmware/download?url=${encodeURIComponent(selectedAsset.downloadUrl)}`,
         );

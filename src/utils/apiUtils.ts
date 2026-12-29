@@ -263,7 +263,7 @@ export function buildAnalyticsSummary(
 }
 
 export function generateApiKey(): string {
-  return `espd_${crypto.randomBytes(20).toString('hex')}`;
+  return `hub_${crypto.randomBytes(20).toString('hex')}`;
 }
 
 export function makeApiKeyHint(apiKey: string): string {

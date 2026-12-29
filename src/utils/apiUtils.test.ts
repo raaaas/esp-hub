@@ -79,11 +79,11 @@ test('normalizeAnalyticsStore handles missing or malformed persisted payloads sa
 
 test('API key hashing, verification, and env override behave securely', () => {
   const generated = generateApiKey();
-  assert.match(generated, /^espd_[a-f0-9]{40}$/);
+  assert.match(generated, /^hub_[a-f0-9]{40}$/);
 
   const authStore = hashApiKey(generated);
   assert.equal(verifyApiKey(generated, undefined, authStore), true);
-  assert.equal(verifyApiKey('espd_wrong', undefined, authStore), false);
+  assert.equal(verifyApiKey('hub_wrong', undefined, authStore), false);
   assert.equal(verifyApiKey('', undefined, authStore), false);
 
   // Environment variable always overrides stored hash

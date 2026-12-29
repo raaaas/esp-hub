@@ -224,9 +224,9 @@ export function detectChipsFromText(text: string): EspChipFamily[] {
   return found.length > 0 ? found : ['ESP32', 'ESP32-S3'];
 }
 
-export function buildEspDeckManifest(fw: FirmwareProject): string {
+export function buildEspHubManifest(fw: FirmwareProject): string {
   const manifest = {
-    schema: 'espdeck/v1',
+    schema: 'esphub/v1',
     name: fw.name,
     repo: fw.repo ?? 'owner/repo',
     category: fw.category ?? 'utilities',
@@ -245,10 +245,10 @@ export function buildEspDeckManifest(fw: FirmwareProject): string {
   return JSON.stringify(manifest, null, 2);
 }
 
-export function buildReadmeBadgeMarkdown(fw: FirmwareProject, origin = 'https://espdeck.app'): string {
+export function buildReadmeBadgeMarkdown(fw: FirmwareProject, origin = 'https://esphub.devs.dev'): string {
   const targetUrl = `${origin}/?view=workbench&fw=${encodeURIComponent(fw.id)}`;
-  const badgeUrl = `https://img.shields.io/badge/Flash%20on-ESPDeck-28e5f5?style=flat-square&logo=espressif&logoColor=030d10`;
-  return `[![Flash on ESPDeck](${badgeUrl})](${targetUrl})`;
+  const badgeUrl = `https://img.shields.io/badge/Flash%20on-ESPHub-28e5f5?style=flat-square&logo=espressif&logoColor=030d10`;
+  return `[![Flash on ESPHub](${badgeUrl})](${targetUrl})`;
 }
 
 const CATEGORY_ACCENTS: Record<

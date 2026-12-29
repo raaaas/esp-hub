@@ -36,7 +36,7 @@ export function TopBar({
           onClick={() => onChangeView('select')}
           className="mb-3 font-display text-sm font-bold tracking-[0.1em] text-[#28e5f5] transition-opacity hover:opacity-85 whitespace-nowrap shrink-0 cursor-pointer sm:mb-3.5 sm:text-lg sm:tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#28e5f5]"
         >
-          ESPDECK
+          ESPHUB
         </button>
 
         {/* Zone 2: Angled folder-style terminal tabs matching reference */}

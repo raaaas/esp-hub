@@ -154,7 +154,7 @@ export function RepoDetailView({
   const metrics = resolveRepoMetrics(firmware, metricsOverrides);
   const categoryLabel = REPO_CATEGORY_LABELS[firmware.category ?? 'utilities'];
 
-  // Keyboard navigation consistent with ESPDeck terminal controls
+  // Keyboard navigation consistent with ESPHub terminal controls
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (

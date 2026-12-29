@@ -341,7 +341,7 @@ export function FlashWorkbenchView({
                   </h1>
                   <p className="text-sm leading-relaxed text-[#9ad6de]">
                     {isDetecting
-                      ? 'Hold steady while ESPDeck probes serial bridges and reads ROM chip identification registers.'
+                      ? 'Hold steady while ESPHub probes serial bridges and reads ROM chip identification registers.'
                       : detectedBoard
                         ? detectedBoard.isSimulated
                           ? 'Simulated hardware link locked. Review the detected ESP32 specifications and continue to choose your firmware version.'

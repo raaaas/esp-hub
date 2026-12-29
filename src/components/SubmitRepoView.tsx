@@ -271,7 +271,7 @@ export function SubmitRepoView({
     const slug = parseGitHubRepoInput(draft.repoInput) ?? 'owner/repo';
     return JSON.stringify(
       {
-        schema: 'espdeck/v1',
+        schema: 'esphub/v1',
         name: draft.name.trim() || 'My ESP32 Project',
         repo: slug,
         category: draft.category,
@@ -306,7 +306,7 @@ export function SubmitRepoView({
           <div className="flex items-center gap-2.5 shrink-0">
             <Cpu className="h-4 w-4 text-[#28e5f5]" aria-hidden="true" />
             <span className="font-display text-sm font-bold tracking-[0.2em] text-[#8df4ff]">
-              ESPDECK
+              ESPHUB
             </span>
           </div>
 
@@ -801,7 +801,7 @@ export function SubmitRepoView({
                   ) : (
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  <span>{copiedJson ? 'Copied espdeck.json' : 'Copy espdeck.json'}</span>
+                  <span>{copiedJson ? 'Copied esphub.json' : 'Copy esphub.json'}</span>
                 </button>
 
                 <button
@@ -875,7 +875,7 @@ export function SubmitRepoView({
                   setOwnerApiKey(e.target.value);
                   setApproveError(null);
                 }}
-                placeholder="ESPDECK_API_KEY — required to approve or publish immediately"
+                placeholder="ESPHUB_API_KEY — required to approve or publish immediately"
                 className="border border-[#28e5f5]/25 bg-[#020b0e] px-2.5 py-1.5 font-mono text-xs text-[#e8fcff] placeholder-[#5c8d96] outline-none focus:border-[#28e5f5]"
               />
               {approveError && (

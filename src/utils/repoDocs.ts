@@ -120,7 +120,7 @@ export function getRepoDossier(fw: FirmwareProject): RepoDossier {
       fw.description ||
       `${fw.tagline} This is a community-submitted ${categoryLabel} repository targeting ${chipList}.`,
     oneLineNot:
-      'Community submission — not independently audited by ESPDeck; verify binaries, wiring, and offsets on its GitHub repo first.',
+      'Community submission — not independently audited by ESPHub; verify binaries, wiring, and offsets on its GitHub repo first.',
     isList: [
       `A community-submitted ${categoryLabel.toLowerCase()} firmware targeting ${chipList}.`,
       fw.tagline,
@@ -130,7 +130,7 @@ export function getRepoDossier(fw: FirmwareProject): RepoDossier {
       `Configured with a default flash offset of ${defaultOffset} at ${fw.defaultBaud} baud.`,
     ],
     isNotList: [
-      'Not independently reviewed, audited, or hardware-tested by ESPDeck.',
+      'Not independently reviewed, audited, or hardware-tested by ESPHub.',
       'Not guaranteed to include a pre-compiled merged .bin for your exact board pinout or screen.',
       'Not a substitute for reading the upstream GitHub README for required add-ons, wiring, and legal notes.',
     ],

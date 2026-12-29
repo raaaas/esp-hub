@@ -25,7 +25,7 @@ import type {
 import {getMethodShortLabel} from '../utils/flashUtils';
 import {
   ALL_ESP_CHIPS,
-  buildEspDeckManifest,
+  buildEspHubManifest,
   buildReadmeBadgeMarkdown,
   filterAndSortRepos,
   formatCompactCount,
@@ -149,7 +149,7 @@ export function SquadSelectorView({
     }
   };
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://espdeck.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://esphub.devs.dev';
 
   return (
     <main className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col justify-between gap-3 px-3 py-3 sm:px-6 sm:py-4 lg:overflow-hidden lg:px-8">
@@ -160,7 +160,7 @@ export function SquadSelectorView({
           <div className="flex items-center gap-2.5 shrink-0">
             <Cpu className="h-4 w-4 text-[#28e5f5]" aria-hidden="true" />
             <span className="font-display text-sm font-bold tracking-[0.2em] text-[#8df4ff]">
-              ESPDECK
+              ESPHUB
             </span>
           </div>
 
@@ -673,7 +673,7 @@ export function SquadSelectorView({
 
                 <button
                   type="button"
-                  onClick={() => copyText('manifest', buildEspDeckManifest(selected))}
+                  onClick={() => copyText('manifest', buildEspHubManifest(selected))}
                   className="chamfer-sm inline-flex items-center justify-center gap-1 border border-[#28e5f5]/30 bg-[#041419] px-2 py-2 font-mono text-[11px] text-[#a8dce4] transition-colors hover:border-[#28e5f5] hover:text-[#e0fbff] cursor-pointer whitespace-nowrap"
                 >
                   {copiedKind === 'manifest' ? (

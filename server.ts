@@ -155,6 +155,11 @@ const GITHUB_STORE_PATH = 'data/hub-store.json';
 const GITHUB_STORE_TOKEN = (process.env.GITHUB_TOKEN ?? process.env.GITHUB_STORE_TOKEN ?? '').trim();
 const GITHUB_STORE_ENABLED = GITHUB_STORE_TOKEN.length > 0;
 
+// Accept both the new secret name and the legacy ESPDECK_API_KEY name.
+function getEnvApiKey(): string {
+  return (process.env.ESPHUB_API_KEY ?? process.env.ESPDECK_API_KEY ?? '').trim();
+}
+
 function normalizeHubStore(raw: Partial<HubStore>): HubStore {
   const apiAuth =
     raw.apiAuth &&
@@ -232,7 +237,7 @@ async function pushRemoteHubStore(store: HubStore): Promise<void> {
           headers: {
             Accept: 'application/vnd.github+json',
             Authorization: `Bearer ${GITHUB_STORE_TOKEN}`,
-            'User-Agent': 'ESPDeck-Hub-Store-Sync',
+            'User-Agent': 'ESPHub-Hub-Store-Sync',
           },
           signal: AbortSignal.timeout(8000),
         },
@@ -252,7 +257,7 @@ async function pushRemoteHubStore(store: HubStore): Promise<void> {
             Accept: 'application/vnd.github+json',
             Authorization: `Bearer ${GITHUB_STORE_TOKEN}`,
             'Content-Type': 'application/json',
-            'User-Agent': 'ESPDeck-Hub-Store-Sync',
+            'User-Agent': 'ESPHub-Hub-Store-Sync',
           },
           body: JSON.stringify({
             message: 'chore: sync hub store',
@@ -307,7 +312,7 @@ async function fetchRemoteHubStore(): Promise<HubStore | null> {
         headers: {
           Accept: 'application/vnd.github.raw+json',
           Authorization: `Bearer ${GITHUB_STORE_TOKEN}`,
-          'User-Agent': 'ESPDeck-Hub-Store-Sync',
+          'User-Agent': 'ESPHub-Hub-Store-Sync',
         },
         signal: AbortSignal.timeout(8000),
       },
@@ -397,7 +402,7 @@ async function fetchGitHubRelease(repo: string, id: string) {
   const apiRes = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
     headers: {
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'ESPDeck-WebSerial-Flasher',
+      'User-Agent': 'ESPHub-WebSerial-Flasher',
     },
     signal: AbortSignal.timeout(7000),
   });
@@ -477,7 +482,7 @@ async function createApp() {
   const trackRateMap = new Map<string, {count: number; resetAt: number}>();
 
   function getAuthSource(): {configured: boolean; source: 'env' | 'claimed' | 'none'; keyHint: string | null} {
-    const envKey = (process.env.ESPDECK_API_KEY ?? '').trim();
+    const envKey = getEnvApiKey();
     if (envKey) {
       return {configured: true, source: 'env', keyHint: makeApiKeyHint(envKey)};
     }
@@ -494,14 +499,14 @@ async function createApp() {
       req.header('authorization'),
       req.header('x-api-key'),
     );
-    return verifyApiKey(candidate, process.env.ESPDECK_API_KEY, hubStore.apiAuth);
+    return verifyApiKey(candidate, getEnvApiKey(), hubStore.apiAuth);
   }
 
   function requireApiKey(req: Request, res: Response, next: NextFunction): void {
     const authStatus = getAuthSource();
     if (!authStatus.configured) {
       res.status(503).json({
-        error: 'API key is not configured yet. Generate a key in the API tab or set ESPDECK_API_KEY in Secrets.',
+        error: 'API key is not configured yet. Generate a key in the API tab or set ESPHUB_API_KEY in Secrets.',
       });
       return;
     }
@@ -547,14 +552,14 @@ async function createApp() {
       fetch(`https://api.github.com/repos/${slug}`, {
         headers: {
           Accept: 'application/vnd.github+json',
-          'User-Agent': 'ESPDeck-WebSerial-Flasher',
+          'User-Agent': 'ESPHub-WebSerial-Flasher',
         },
         signal: AbortSignal.timeout(7000),
       }),
       fetch(`https://api.github.com/repos/${slug}/releases/latest`, {
         headers: {
           Accept: 'application/vnd.github+json',
-          'User-Agent': 'ESPDeck-WebSerial-Flasher',
+          'User-Agent': 'ESPHub-WebSerial-Flasher',
         },
         signal: AbortSignal.timeout(7000),
       }),
@@ -657,9 +662,9 @@ async function createApp() {
   });
 
   app.post('/api/v1/auth/claim', (req, res) => {
-    const envKey = (process.env.ESPDECK_API_KEY ?? '').trim();
+    const envKey = getEnvApiKey();
     if (envKey) {
-      res.status(409).json({error: 'API key is already managed by the ESPDECK_API_KEY environment secret.'});
+      res.status(409).json({error: 'API key is already managed by the ESPHUB_API_KEY environment secret.'});
       return;
     }
     if (hubStore.apiAuth) {
@@ -683,9 +688,9 @@ async function createApp() {
   });
 
   app.post('/api/v1/auth/rotate', requireApiKey, (req, res) => {
-    const envKey = (process.env.ESPDECK_API_KEY ?? '').trim();
+    const envKey = getEnvApiKey();
     if (envKey) {
-      res.status(409).json({error: 'Cannot rotate while ESPDECK_API_KEY environment secret is set.'});
+      res.status(409).json({error: 'Cannot rotate while ESPHUB_API_KEY environment secret is set.'});
       return;
     }
     const customRaw = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
@@ -831,7 +836,7 @@ async function createApp() {
     );
     if (builtInMatch) {
       res.status(409).json({
-        error: `${builtInMatch} is already a built-in repository in ESPDeck.`,
+        error: `${builtInMatch} is already a built-in repository in ESPHub.`,
         analytics: buildAnalyticsSummary(hubStore.analytics, 14),
       });
       return;
@@ -1102,7 +1107,7 @@ async function createApp() {
     if (existing || builtInMatch) {
       res.status(409).json({
         error: builtInMatch
-          ? `${slug} is already in the ESPDeck Hub directory.`
+          ? `${slug} is already in the ESPHub Hub directory.`
           : `${slug} has already been submitted to the queue.`,
       });
       return;
@@ -1238,7 +1243,7 @@ async function createApp() {
 
     try {
       const upstream = await fetch(parsed.toString(), {
-        headers: {'User-Agent': 'ESPDeck-WebSerial-Flasher'},
+        headers: {'User-Agent': 'ESPHub-WebSerial-Flasher'},
         redirect: 'follow',
         signal: AbortSignal.timeout(25000),
       });
@@ -1292,7 +1297,7 @@ async function createApp() {
 
   const port = Number(process.env.PORT) || 3000;
   app.listen(port, '0.0.0.0', () => {
-    console.log(`ESPDeck server running on http://localhost:${port}`);
+    console.log(`ESPHub server running on http://localhost:${port}`);
   });
 }
 

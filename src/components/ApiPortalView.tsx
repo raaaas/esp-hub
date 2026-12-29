@@ -231,7 +231,7 @@ export function ApiPortalView({
     }
   };
 
-  const keyTokenForDocs = sessionApiKey.trim() || '$ESPDECK_API_KEY';
+  const keyTokenForDocs = sessionApiKey.trim() || '$ESPHUB_API_KEY';
 
   const snippets: Record<SnippetId, {label: string; method: string; path: string; note: string; cmd: string}> =
     useMemo(
@@ -240,7 +240,7 @@ export function ApiPortalView({
           label: 'Add Repo',
           method: 'POST',
           path: '/api/v1/repos',
-          note: 'Adds or updates a GitHub repo in ESPDeck (auto-fetches stars, tag, chips if omitted) and returns live visit & new-user counts.',
+          note: 'Adds or updates a GitHub repo in ESPHub (auto-fetches stars, tag, chips if omitted) and returns live visit & new-user counts.',
           cmd: `curl -X POST "${origin}/api/v1/repos" \\
   -H "Authorization: Bearer ${keyTokenForDocs}" \\
   -H "Content-Type: application/json" \\
@@ -267,7 +267,7 @@ export function ApiPortalView({
           label: 'Remove Repo',
           method: 'DELETE',
           path: '/api/v1/repos/:idOrSlug',
-          note: 'Removes a community repository from the ESPDeck directory and returns current analytics.',
+          note: 'Removes a community repository from the ESPHub directory and returns current analytics.',
           cmd: `curl -X DELETE "${origin}/api/v1/repos/req-wled" \\
   -H "Authorization: Bearer ${keyTokenForDocs}"`,
         },
@@ -323,7 +323,7 @@ export function ApiPortalView({
           <div className="flex items-center gap-2.5 shrink-0">
             <Cpu className="h-4 w-4 text-[#28e5f5]" aria-hidden="true" />
             <span className="font-display text-sm font-bold tracking-[0.2em] text-[#8df4ff]">
-              ESPDECK
+              ESPHUB
             </span>
           </div>
 
@@ -556,7 +556,7 @@ export function ApiPortalView({
                       <code className="text-[#8df4ff]">PATCH</code> /{' '}
                       <code className="text-[#8df4ff]">DELETE</code> on{' '}
                       <code className="text-[#8df4ff]">/api/v1/repos</code>. You can also set{' '}
-                      <code className="text-[#8df4ff]">ESPDECK_API_KEY</code> in Settings &rarr; Secrets.
+                      <code className="text-[#8df4ff]">ESPHUB_API_KEY</code> in Settings &rarr; Secrets.
                     </p>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <label htmlFor="custom-api-key" className="sr-only">
@@ -598,7 +598,7 @@ export function ApiPortalView({
 
                 {authStatus?.source === 'env' && (
                   <p className="mt-2 font-mono text-[11px] text-[#9ad5de]">
-                    Write requests verify against the server-side <code className="text-[#8df4ff]">ESPDECK_API_KEY</code> environment variable.
+                    Write requests verify against the server-side <code className="text-[#8df4ff]">ESPHUB_API_KEY</code> environment variable.
                   </p>
                 )}
               </section>
@@ -697,7 +697,7 @@ export function ApiPortalView({
                       type="password"
                       value={sessionApiKey}
                       onChange={(e) => setSessionApiKey(e.target.value)}
-                      placeholder="Paste your ESPDECK_API_KEY or generate one on the left"
+                      placeholder="Paste your ESPHUB_API_KEY or generate one on the left"
                       className="border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-1.5 font-mono text-xs text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
                     />
                   </div>
