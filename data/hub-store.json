@@ -452,12 +452,13 @@
         ]
       },
       "bruce": {
-        "visits": 4,
+        "visits": 5,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
           "a1458aa44706033eeb2c4371",
-          "f49176c366040b51ff1af683"
+          "f49176c366040b51ff1af683",
+          "92f5944249bdaddbd7af6f47"
         ]
       },
       "ruview": {
@@ -499,7 +500,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
@@ -512,7 +513,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
@@ -536,30 +537,36 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
         ]
       },
       "meshtastic": {
+        "visits": 1,
+        "uniqueHashes": [
+          "f49176c366040b51ff1af683"
+        ]
+      },
+      "gh-marcho78-offgrid-os": {
         "visits": 1,
         "uniqueHashes": [
           "f49176c366040b51ff1af683"
