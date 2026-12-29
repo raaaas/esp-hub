@@ -107,7 +107,8 @@
       "approvedAt": "2026-12-29",
       "stars": 308,
       "license": "MIT",
-      "forks": 35
+      "forks": 35,
+      "imageUrl": "/assets/community/freeeuicc-hw.jpg"
     },
     {
       "id": "req-macless-haystack",
@@ -132,7 +133,8 @@
       "latestTag": "v3.1.0",
       "stars": 2410,
       "license": "AGPL-3.0",
-      "forks": 286
+      "forks": 286,
+      "imageUrl": "/assets/community/macless-haystack.jpg"
     },
     {
       "id": "req-esp32c3-openhaystack",
@@ -154,7 +156,8 @@
       "createdAt": "2026-12-29",
       "approvedAt": "2026-12-29",
       "stars": 98,
-      "forks": 12
+      "forks": 12,
+      "imageUrl": "/assets/community/esp32c3-openhaystack.jpg"
     },
     {
       "id": "req-offgrid-os",
@@ -178,7 +181,8 @@
       "latestTag": "v0.18.2",
       "stars": 16,
       "license": "GPL-3.0",
-      "forks": 0
+      "forks": 0,
+      "imageUrl": "/assets/community/offgrid-os.jpg"
     },
     {
       "id": "req-wifi-penetration-tool",
@@ -202,7 +206,8 @@
       "latestTag": "v1.0",
       "stars": 3239,
       "license": "MIT",
-      "forks": 488
+      "forks": 488,
+      "imageUrl": "/assets/community/esp32-wifi-penetration-tool.jpg"
     },
     {
       "id": "req-openai-live-esp32",
@@ -225,7 +230,8 @@
       "approvedAt": "2026-12-29",
       "stars": 1255,
       "license": "Apache-2.0",
-      "forks": 157
+      "forks": 157,
+      "imageUrl": "/assets/community/openai-live-esp32.jpg"
     },
     {
       "id": "req-esp32-c3-adblock",
@@ -250,7 +256,8 @@
       "latestTag": "blocklist",
       "stars": 4033,
       "license": "MIT",
-      "forks": 463
+      "forks": 463,
+      "imageUrl": "/assets/community/esp32-c3-adblock.jpg"
     },
     {
       "id": "req-volanti",
@@ -273,7 +280,8 @@
       "approvedAt": "2026-12-29",
       "stars": 508,
       "license": "Apache-2.0",
-      "forks": 86
+      "forks": 86,
+      "imageUrl": "/assets/community/volanti.jpg"
     },
     {
       "id": "req-esp-sdr",
@@ -302,7 +310,8 @@
       "approvedAt": "2026-12-29",
       "stars": 2229,
       "license": "GPL-3.0",
-      "forks": 341
+      "forks": 341,
+      "imageUrl": "/assets/community/esp-sdr.jpg"
     },
     {
       "id": "req-openhaystack",
@@ -326,7 +335,8 @@
       "latestTag": "v0.5.3",
       "stars": 15397,
       "license": "AGPL-3.0",
-      "forks": 812
+      "forks": 812,
+      "imageUrl": "/assets/community/openhaystack.jpg"
     }
   ],
   "analytics": {
