@@ -386,7 +386,7 @@
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 7,
+        "visits": 8,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -394,7 +394,8 @@
           "ba51ed022bcf25694e4898ff",
           "6844d74f98b87745a9623b6a",
           "75e1710aadd032507d61eeb8",
-          "b2051356f91c32d79a11b118"
+          "b2051356f91c32d79a11b118",
+          "a1458aa44706033eeb2c4371"
         ]
       },
       "bruce": {
@@ -405,10 +406,11 @@
         ]
       },
       "ruview": {
-        "visits": 2,
+        "visits": 3,
         "uniqueHashes": [
           "9bfabbd824bb76bfa430047f",
-          "8644d0b243c3430bbabe547b"
+          "8644d0b243c3430bbabe547b",
+          "a1458aa44706033eeb2c4371"
         ]
       },
       "marauder": {
@@ -418,6 +420,18 @@
         ]
       },
       "custom": {
+        "visits": 1,
+        "uniqueHashes": [
+          "a1458aa44706033eeb2c4371"
+        ]
+      },
+      "signalsweep": {
+        "visits": 1,
+        "uniqueHashes": [
+          "a1458aa44706033eeb2c4371"
+        ]
+      },
+      "aiocgate": {
         "visits": 1,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371"
