@@ -1825,7 +1825,7 @@
         ]
       },
       "signalsweep": {
-        "visits": 26,
+        "visits": 27,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -1837,7 +1837,8 @@
           "8cbd02c1c510045fe89c7cfa",
           "3972f483355e2aff10ba70c5",
           "6c137b206aafbf1dbd4d6bc7",
-          "041daa64e3b3b990198c2ac4"
+          "041daa64e3b3b990198c2ac4",
+          "937135cc22f956b97a51df9f"
         ]
       },
       "aiocgate": {
@@ -1904,7 +1905,7 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 15,
+        "visits": 16,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -1914,11 +1915,12 @@
           "d6e2144cf740a22240290b02",
           "8cbd02c1c510045fe89c7cfa",
           "3972f483355e2aff10ba70c5",
-          "041daa64e3b3b990198c2ac4"
+          "041daa64e3b3b990198c2ac4",
+          "937135cc22f956b97a51df9f"
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 13,
+        "visits": 14,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -1927,7 +1929,8 @@
           "3972f483355e2aff10ba70c5",
           "9299cf89872a4c2c14ee71ac",
           "e8b9c1119deccdb6c768878d",
-          "041daa64e3b3b990198c2ac4"
+          "041daa64e3b3b990198c2ac4",
+          "937135cc22f956b97a51df9f"
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
@@ -2005,7 +2008,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 29,
+        "visits": 30,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -2021,7 +2024,8 @@
           "a0e20bdaf9663dfbf2964fb8",
           "0901de8c8c1c8b5292bf2f43",
           "6c137b206aafbf1dbd4d6bc7",
-          "041daa64e3b3b990198c2ac4"
+          "041daa64e3b3b990198c2ac4",
+          "937135cc22f956b97a51df9f"
         ]
       },
       "gh-marcho78-offgrid-os": {
