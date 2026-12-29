@@ -691,18 +691,20 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 6,
+        "visits": 7,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
-          "c2dce0e685bed105705e4974"
+          "c2dce0e685bed105705e4974",
+          "4815969aaec7dac934cf33ec"
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 3,
+        "visits": 4,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
-          "c2dce0e685bed105705e4974"
+          "c2dce0e685bed105705e4974",
+          "4815969aaec7dac934cf33ec"
         ]
       },
       "gh-dchristl-macless-haystack": {
@@ -736,17 +738,19 @@
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 6,
+        "visits": 7,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
-          "c2dce0e685bed105705e4974"
+          "c2dce0e685bed105705e4974",
+          "4815969aaec7dac934cf33ec"
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 4,
+        "visits": 5,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
-          "c2dce0e685bed105705e4974"
+          "c2dce0e685bed105705e4974",
+          "4815969aaec7dac934cf33ec"
         ]
       },
       "meshtastic": {
