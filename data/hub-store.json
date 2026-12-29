@@ -621,13 +621,14 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 5,
+        "visits": 6,
         "uniqueHashes": [
-          "f49176c366040b51ff1af683"
+          "f49176c366040b51ff1af683",
+          "c0aa59df1894eb28c7e99c2c"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 8,
+        "visits": 9,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c"
@@ -646,9 +647,10 @@
         ]
       },
       "meshtastic": {
-        "visits": 2,
+        "visits": 3,
         "uniqueHashes": [
-          "f49176c366040b51ff1af683"
+          "f49176c366040b51ff1af683",
+          "c0aa59df1894eb28c7e99c2c"
         ]
       },
       "gh-marcho78-offgrid-os": {
