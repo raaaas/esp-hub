@@ -1525,14 +1525,15 @@
         ]
       },
       "meshtastic": {
-        "visits": 14,
+        "visits": 15,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
           "8eb89ec16e457bd383e7a8be",
           "43c5ac66e2ce09336ec8686e",
           "304309a3fed9c2ab6b982831",
-          "d6e2144cf740a22240290b02"
+          "d6e2144cf740a22240290b02",
+          "a90d0f60ce069236216a9fc5"
         ]
       },
       "gh-marcho78-offgrid-os": {
