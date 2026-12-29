@@ -330,4 +330,11 @@ export interface ApiAuthStatus {
   keyHint: string | null;
 }
 
-export type AppView = 'select' | 'repo' | 'workbench' | 'submit' | 'api' | 'history';
+export type AppView =
+  | 'select'
+  | 'repo'
+  | 'workbench'
+  | 'emulator'
+  | 'submit'
+  | 'api'
+  | 'history';

@@ -82,6 +82,7 @@ interface FlashWorkbenchViewProps {
   onEraseChip: () => void;
   onBackToSelect: () => void;
   onOpenRepoPage?: () => void;
+  onEmulate?: () => void;
 }
 
 const SECTOR_COUNT = 64;
@@ -124,6 +125,7 @@ export function FlashWorkbenchView({
   onEraseChip,
   onBackToSelect,
   onOpenRepoPage,
+  onEmulate,
 }: FlashWorkbenchViewProps) {
   const [phase, setPhase] = useState<FlashPhase>('detect');
   const [segmentErrors, setSegmentErrors] = useState<Record<string, string>>({});
@@ -873,6 +875,18 @@ export function FlashWorkbenchView({
                         : 'Start Installation'}
                     </span>
                   </button>
+
+                  {onEmulate && (
+                    <button
+                      type="button"
+                      onClick={onEmulate}
+                      disabled={isFlashing}
+                      className="chamfer-sm inline-flex w-full items-center justify-center gap-2 border border-[#28e5f5]/55 bg-[#07262e] px-4 py-2.5 font-mono text-xs text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:bg-[#0c3540] disabled:opacity-45 cursor-pointer"
+                    >
+                      <Cpu className="h-4 w-4" aria-hidden="true" />
+                      <span>Emulate in Browser (WASM)</span>
+                    </button>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <button

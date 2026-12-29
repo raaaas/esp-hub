@@ -14,6 +14,7 @@ interface TopBarProps {
 const NAV_ITEMS: Array<{id: AppView; label: string; shortLabel: string}> = [
   {id: 'select', label: 'Network', shortLabel: 'Net'},
   {id: 'workbench', label: 'Flash', shortLabel: 'Flash'},
+  {id: 'emulator', label: 'Emulate', shortLabel: 'Emu'},
   {id: 'submit', label: 'Add Project', shortLabel: 'Add'},
   {id: 'history', label: 'Logs', shortLabel: 'Logs'},
 ];

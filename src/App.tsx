@@ -5,6 +5,7 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ApiPortalView} from './components/ApiPortalView';
+import {EmulatorWorkbenchView} from './components/EmulatorWorkbenchView';
 import {FirmwareBackdrop} from './components/FirmwareBackdrop';
 import {FlashWorkbenchView} from './components/FlashWorkbenchView';
 import {HistoryView} from './components/HistoryView';
@@ -35,6 +36,7 @@ import {
   matchReleaseAsset,
   validateFlashOffset,
 } from './utils/flashUtils';
+import type {EspChipTarget} from './utils/espEmuBridge';
 import {repoSubmissionToFirmwareProject} from './utils/hubUtils';
 import {
   connectEsp32,
@@ -120,6 +122,7 @@ function getInitialView(): AppView {
     const params = new URLSearchParams(window.location.search);
     const view = params.get('view');
     if (view === 'workbench' || params.get('autostart') === '1') return 'workbench';
+    if (view === 'emulator') return 'emulator';
     if (view === 'repo') return 'repo';
     if (view === 'submit') return 'submit';
     if (view === 'api') return 'api';
@@ -128,6 +131,27 @@ function getInitialView(): AppView {
     // ignore URL parse issues
   }
   return 'select';
+}
+
+function toEmulatorChip(chip: EspChipFamily): EspChipTarget {
+  switch (chip) {
+    case 'ESP32':
+      return 'esp32';
+    case 'ESP32-S2':
+      return 'esp32s2';
+    case 'ESP32-S3':
+      return 'esp32s3';
+    case 'ESP32-C3':
+      return 'esp32c3';
+    case 'ESP32-C5':
+      return 'esp32c5';
+    case 'ESP32-C6':
+      return 'esp32c6';
+    case 'ESP32-H2':
+      return 'esp32h2';
+    case 'ESP32-P4':
+      return 'esp32p4';
+  }
 }
 
 function getInitialFirmwareId(): string {
@@ -509,7 +533,7 @@ export default function App() {
         url.searchParams.delete('fw');
       } else {
         url.searchParams.set('view', activeView);
-        if (activeView === 'workbench') {
+        if (activeView === 'workbench' || activeView === 'emulator') {
           url.searchParams.set('fw', selectedFwId);
         } else {
           url.searchParams.delete('fw');
@@ -568,7 +592,7 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (activeView === 'workbench' && firmware.repo) {
+    if ((activeView === 'workbench' || activeView === 'emulator') && firmware.repo) {
       fetchRelease(firmware.id);
     }
   }, [activeView, firmware.id, firmware.repo, fetchRelease]);
@@ -1076,6 +1100,15 @@ export default function App() {
             onEraseChip={handleEraseChip}
             onBackToSelect={() => setActiveView('select')}
             onOpenRepoPage={() => handleOpenRepoPage(firmware.id)}
+            onEmulate={() => setActiveView('emulator')}
+          />
+        )}
+
+        {activeView === 'emulator' && (
+          <EmulatorWorkbenchView
+            initialFirmwareUrl={selectedAsset?.downloadUrl}
+            initialFirmwareName={firmware.name}
+            initialChip={toEmulatorChip(selectedBoard.chip)}
           />
         )}
 
