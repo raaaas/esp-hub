@@ -1,0 +1,6 @@
+{
+  "name": "ESPDeck — ESP32 Web Serial Flasher",
+  "description": "One-click Web Serial ESP32 firmware selector, board detection, live serial terminal, and GitHub release loader for Bruce, Space Observatory, SignalSweep, AIOCGate, XiaoZhi AI, Meshtastic, and ESP32 Marauder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

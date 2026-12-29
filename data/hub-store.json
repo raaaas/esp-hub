@@ -1,0 +1,82 @@
+{
+  "repoStats": {
+    "meshtastic": {
+      "installs": 0,
+      "votes": 1
+    }
+  },
+  "submissions": [
+    {
+      "id": "req-wled",
+      "repo": "Aircoookie/WLED",
+      "repoUrl": "https://github.com/Aircoookie/WLED",
+      "name": "WLED",
+      "tagline": "Control WS2812B and addressable RGBW LED strips over Wi-Fi with presets and DDP sync.",
+      "category": "smart-home",
+      "chips": [
+        "ESP32",
+        "ESP32-S3",
+        "ESP32-C3",
+        "ESP32-S2"
+      ],
+      "defaultOffset": "0x0",
+      "defaultBaud": 921600,
+      "hasReleaseBin": true,
+      "latestTag": "v0.15.0",
+      "stars": 15800,
+      "license": "MIT",
+      "submitterHandle": "@community-maker",
+      "notes": "Official GitHub releases ship ready-to-flash ESP32 binaries.",
+      "votes": 42,
+      "status": "pending",
+      "createdAt": "2026-12-21"
+    },
+    {
+      "id": "req-openmqttgateway",
+      "repo": "1technophile/OpenMQTTGateway",
+      "repoUrl": "https://github.com/1technophile/OpenMQTTGateway",
+      "name": "OpenMQTTGateway",
+      "tagline": "Bridge BLE, 433MHz RF, IR, and LoRa sensors directly into MQTT and Home Assistant.",
+      "category": "smart-home",
+      "chips": [
+        "ESP32",
+        "ESP32-S3",
+        "ESP32-C3"
+      ],
+      "defaultOffset": "0x0",
+      "defaultBaud": 921600,
+      "hasReleaseBin": true,
+      "latestTag": "v1.8.0",
+      "stars": 3900,
+      "license": "GPL-3.0",
+      "submitterHandle": "@rf-bridge",
+      "notes": "Multi-protocol sensor gateway with strong board matrix support.",
+      "votes": 27,
+      "status": "pending",
+      "createdAt": "2026-12-24"
+    },
+    {
+      "id": "req-esp32-nerdminer",
+      "repo": "BitMaker-hub/NerdMiner_v2",
+      "repoUrl": "https://github.com/BitMaker-hub/NerdMiner_v2",
+      "name": "NerdMiner v2",
+      "tagline": "Educational solo-mining desk monitor with live hash stats on CYD and TTGO displays.",
+      "category": "utilities",
+      "chips": [
+        "ESP32",
+        "ESP32-S3"
+      ],
+      "defaultOffset": "0x0",
+      "defaultBaud": 921600,
+      "hasReleaseBin": true,
+      "latestTag": "v1.7.0",
+      "stars": 2800,
+      "license": "GPL-3.0",
+      "submitterHandle": "@desk-lcd",
+      "notes": "Popular starter project for Cheap Yellow Display (2432S028) owners.",
+      "votes": 19,
+      "status": "pending",
+      "createdAt": "2026-12-26"
+    }
+  ]
+}
