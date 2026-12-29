@@ -1740,13 +1740,14 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 12,
+        "visits": 13,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
           "d6e2144cf740a22240290b02",
           "3972f483355e2aff10ba70c5",
-          "e8b9c1119deccdb6c768878d"
+          "e8b9c1119deccdb6c768878d",
+          "6c137b206aafbf1dbd4d6bc7"
         ]
       },
       "xiaozhi": {
@@ -1767,7 +1768,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 13,
+        "visits": 14,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -1776,7 +1777,8 @@
           "d6e2144cf740a22240290b02",
           "3972f483355e2aff10ba70c5",
           "e8b9c1119deccdb6c768878d",
-          "e617de00033a1718e89a448b"
+          "e617de00033a1718e89a448b",
+          "6c137b206aafbf1dbd4d6bc7"
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
@@ -1816,7 +1818,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 17,
+        "visits": 18,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -1824,7 +1826,8 @@
           "304309a3fed9c2ab6b982831",
           "d6e2144cf740a22240290b02",
           "3972f483355e2aff10ba70c5",
-          "a0e20bdaf9663dfbf2964fb8"
+          "a0e20bdaf9663dfbf2964fb8",
+          "6c137b206aafbf1dbd4d6bc7"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
