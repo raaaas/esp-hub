@@ -729,14 +729,14 @@
         "lastSeen": "2026-12-29"
       },
       {
-        "hash": "72dbb39ed19da751792db71a",
+        "hash": "fb65432fa9bd360b73fa5f79",
         "firstSeen": "2026-12-29",
         "lastSeen": "2026-12-29"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 86,
+        "visits": 85,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -812,8 +812,7 @@
           "9581205d1c2cfc1f2a009b44",
           "df7d08f5d7266bde1e32a5f9",
           "a89d37ab141e862d39683717",
-          "4c69ce440d72639068fb5949",
-          "72dbb39ed19da751792db71a"
+          "4c69ce440d72639068fb5949"
         ]
       },
       "bruce": {
@@ -867,11 +866,12 @@
         ]
       },
       "aiocgate": {
-        "visits": 7,
+        "visits": 8,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
-          "c2dce0e685bed105705e4974"
+          "c2dce0e685bed105705e4974",
+          "fb65432fa9bd360b73fa5f79"
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
