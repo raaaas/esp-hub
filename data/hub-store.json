@@ -6024,7 +6024,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 79,
+        "visits": 80,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -6079,7 +6079,8 @@
           "e43258ea15e1fbecf45c6a64",
           "1157b58acff7ca1b0013fc2c",
           "3052e970f1dd43f78cf9e477",
-          "d30082fd1a01f0876afdc470"
+          "d30082fd1a01f0876afdc470",
+          "cbbb494bb88d19efca5d29b6"
         ]
       },
       "gh-openai-openai-live-esp32": {
@@ -6357,7 +6358,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 90,
+        "visits": 91,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -6417,7 +6418,8 @@
           "3052e970f1dd43f78cf9e477",
           "35dd7f0f7ac00b61998900c6",
           "1b965b08a3421bd6d6373fcd",
-          "d30082fd1a01f0876afdc470"
+          "d30082fd1a01f0876afdc470",
+          "cbbb494bb88d19efca5d29b6"
         ]
       },
       "gh-marcho78-offgrid-os": {
