@@ -5522,7 +5522,7 @@
         ]
       },
       "bruce": {
-        "visits": 101,
+        "visits": 102,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -5635,7 +5635,7 @@
         ]
       },
       "marauder": {
-        "visits": 64,
+        "visits": 65,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -5673,7 +5673,8 @@
           "76006e3960ae6ea515403360",
           "367b9cc0c2a94acc8bda4468",
           "1b94fe180cd82fe7073052ee",
-          "d6f67586e5f04ae1eaf2b650"
+          "d6f67586e5f04ae1eaf2b650",
+          "3052e970f1dd43f78cf9e477"
         ]
       },
       "custom": {
@@ -5823,7 +5824,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 77,
+        "visits": 78,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -5876,7 +5877,8 @@
           "c9b805cfe9742924b93db76a",
           "bd7ea4bbab16bcd214b29fcb",
           "e43258ea15e1fbecf45c6a64",
-          "1157b58acff7ca1b0013fc2c"
+          "1157b58acff7ca1b0013fc2c",
+          "3052e970f1dd43f78cf9e477"
         ]
       },
       "gh-openai-openai-live-esp32": {
@@ -6113,7 +6115,7 @@
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 50,
+        "visits": 51,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -6142,7 +6144,8 @@
           "3384aad90455190e6bbbfda3",
           "2105369e66abb635ed543810",
           "76006e3960ae6ea515403360",
-          "3052e970f1dd43f78cf9e477"
+          "3052e970f1dd43f78cf9e477",
+          "65f03d366b7cf8b9a7bb08fd"
         ]
       },
       "meshtastic": {
