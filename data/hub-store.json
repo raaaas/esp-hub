@@ -6325,7 +6325,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 46,
+        "visits": 47,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -6360,7 +6360,8 @@
           "d30082fd1a01f0876afdc470",
           "cbbb494bb88d19efca5d29b6",
           "1e581ade7bbec4ffba53986c",
-          "14db54502c349408a69c9057"
+          "14db54502c349408a69c9057",
+          "ec2d2bb2e44e7dfecc44fca4"
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
@@ -6393,7 +6394,7 @@
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 39,
+        "visits": 40,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -6422,7 +6423,8 @@
           "76006e3960ae6ea515403360",
           "3052e970f1dd43f78cf9e477",
           "7ef39b482654971b4b5daca2",
-          "1e581ade7bbec4ffba53986c"
+          "1e581ade7bbec4ffba53986c",
+          "ec2d2bb2e44e7dfecc44fca4"
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
