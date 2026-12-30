@@ -4652,7 +4652,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 33,
+        "visits": 34,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -4672,11 +4672,12 @@
           "51a84d6ec3bb081d2e909cf0",
           "c0dfac173d6344fede75995d",
           "a21fdf51dbf0788bb77a6a4e",
-          "0b9e24c614eac9fee051c7ee"
+          "0b9e24c614eac9fee051c7ee",
+          "84b21c1d18ed941d66f7e503"
         ]
       },
       "xiaozhi": {
-        "visits": 67,
+        "visits": 68,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -4720,7 +4721,8 @@
           "54407e10e57fdc2902d3b49e",
           "80eac328788fa12b209d6e8b",
           "d48514307b7768dca8fe3994",
-          "a982ee635fbc786390dd8a05"
+          "a982ee635fbc786390dd8a05",
+          "84b21c1d18ed941d66f7e503"
         ]
       },
       "gh-openai-openai-live-esp32": {
@@ -4753,7 +4755,7 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 30,
+        "visits": 31,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -4774,7 +4776,8 @@
           "51a84d6ec3bb081d2e909cf0",
           "eb0404e305a9bfb19845458b",
           "c0dfac173d6344fede75995d",
-          "d48514307b7768dca8fe3994"
+          "d48514307b7768dca8fe3994",
+          "84b21c1d18ed941d66f7e503"
         ]
       },
       "gh-dchristl-macless-haystack": {
@@ -5000,7 +5003,7 @@
         ]
       },
       "gh-marcho78-offgrid-os": {
-        "visits": 27,
+        "visits": 28,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -5018,7 +5021,8 @@
           "c0dfac173d6344fede75995d",
           "3384aad90455190e6bbbfda3",
           "0b9e24c614eac9fee051c7ee",
-          "a994587f33a31ce904c754bf"
+          "a994587f33a31ce904c754bf",
+          "84b21c1d18ed941d66f7e503"
         ]
       }
     }
