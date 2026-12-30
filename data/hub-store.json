@@ -7140,7 +7140,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 108,
+        "visits": 109,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -7540,7 +7540,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 115,
+        "visits": 116,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -7617,7 +7617,8 @@
           "5ec5e5a6adc03e2525c060ac",
           "c352be43fcc801021bfba79a",
           "5de5b28bb897ac6527de68b9",
-          "80ef75e9b00ebb95f5e1fbfc"
+          "80ef75e9b00ebb95f5e1fbfc",
+          "5a0d504e681ea94f0de381fd"
         ]
       },
       "gh-marcho78-offgrid-os": {
