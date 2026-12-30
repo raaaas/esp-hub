@@ -347,16 +347,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1208,
-    "uniqueVisitors": 1129,
+    "totalVisits": 1210,
+    "uniqueVisitors": 1131,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 690,
-        "newUsers": 634
+        "visits": 692,
+        "newUsers": 636
       }
     },
     "visitors": [
@@ -6004,11 +6004,21 @@
         "hash": "911ee5d56930945d60cb207c",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
+      },
+      {
+        "hash": "57a08889202de35d05f07588",
+        "firstSeen": "2026-12-30",
+        "lastSeen": "2026-12-30"
+      },
+      {
+        "hash": "841056c433f59ed25a98e454",
+        "firstSeen": "2026-12-30",
+        "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1297,
+        "visits": 1299,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -7117,7 +7127,9 @@
           "fd56532cf0fe95afb7b8122e",
           "0b0422d259d613405afd6a8e",
           "b3f8e1bc6c654378f8811998",
-          "911ee5d56930945d60cb207c"
+          "911ee5d56930945d60cb207c",
+          "57a08889202de35d05f07588",
+          "841056c433f59ed25a98e454"
         ]
       },
       "bruce": {
@@ -7943,7 +7955,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 121,
+        "visits": 122,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8025,7 +8037,8 @@
           "61c68d9fd174918305679ac5",
           "79bd6310894b3e0b564bb0f6",
           "4977a5c299a565787a3a7cb8",
-          "3ee85e1a3668b6b3a707be54"
+          "3ee85e1a3668b6b3a707be54",
+          "b3f8e1bc6c654378f8811998"
         ]
       },
       "gh-marcho78-offgrid-os": {
