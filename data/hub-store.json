@@ -342,6 +342,102 @@
       "latestTag": "v0.5.3",
       "stars": 15395,
       "license": "AGPL-3.0"
+    },
+    {
+      "id": "req-pockon",
+      "repo": "luizgustavosaraiva/pockon",
+      "repoUrl": "https://github.com/luizgustavosaraiva/pockon",
+      "name": "Pockon",
+      "tagline": "Open-source pocket gadget firmware for AI agents with hold-to-talk voice, approvals, notifications and a self-hosted dashboard.",
+      "category": "ai-voice",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "defaultOffset": "0x0",
+      "defaultBaud": 921600,
+      "hasReleaseBin": true,
+      "latestTag": "v0.3.27",
+      "stars": 5,
+      "license": "Apache-2.0",
+      "submitterHandle": "@esp-hub-bot",
+      "notes": "ESP32-S3 only (8 MB PSRAM, 16 MB flash min., touch screen, mic + speaker). Boards: Waveshare ESP32-S3-Touch-LCD-1.54, ESP32-S3-Touch-AMOLED-1.75C (experimental), Spotpear ESP32-S3-AI-1.54-MUMA. Flash the -full.bin at 0x0; dashboard runs in Docker and needs AI + voice keys.",
+      "votes": 1,
+      "status": "approved",
+      "createdAt": "2026-12-31",
+      "approvedAt": "2026-12-31",
+      "dossier": {
+        "plainSummary": "Pockon is an open-source (Apache-2.0) pocket gadget firmware for AI agents, built with ESP-IDF for ESP32-S3 boards. It pairs a self-hosted dashboard (Docker, run at home or on a server) with the handheld: hold the touchscreen to talk, get answers written on screen and read aloud, receive notices, and approve what agents ask from the device. One core firmware is built per board and a platform plugin adds its screens and features — agentes.chat, Tucano, Orca, T3 Code, or a generic API/MCP connection — so one board works with multiple agent platforms. The project is early-stage; releases ship merged -full.bin images for supported boards.",
+        "oneLineNot": "Not a standalone AI device and not an official Waveshare/Espressif product: you must self-host the Pockon dashboard in Docker and connect your own AI plan/API key plus a separate voice provider key.",
+        "isList": [
+          "Open-source ESP32-S3 pocket gadget firmware for AI agents (Apache-2.0, ESP-IDF).",
+          "Hold the touchscreen, speak and release: the reply appears written on screen and is read aloud.",
+          "Self-hosted Docker dashboard on a home computer or server keeps your API keys, plugins and conversations.",
+          "One firmware build per board, one plugin per platform: agentes.chat, Tucano, Orca, T3 Code, or generic API/MCP.",
+          "Notices and approvals: the gadget alerts you when an agent finishes and lets you approve requests from your pocket.",
+          "Built-in Assistant can think with a Claude or ChatGPT plan, OpenCode Go, or provider API keys.",
+          "Works on 2.4 GHz Wi-Fi, checks GitHub releases for over-the-air updates, and keeps safe mode and core updates reachable if a plugin fails.",
+          "Releases publish merged -full.bin firmware per board for flashing at 0x0, plus per-board update .bin files."
+        ],
+        "isNotList": [
+          "Not a finished consumer product: the project is early-stage and its documentation contract is still under review.",
+          "Not ready out of the box: you need a supported ESP32-S3 board and an always-on Docker host for the dashboard.",
+          "Does not include AI or voice service: bring your own AI plan/API key and a separate voice provider (Gemini, OpenAI, ElevenLabs, Groq or self-hosted).",
+          "Not affiliated with Waveshare or Espressif; it is an independent open-source project.",
+          "Not for boards without touch, microphone or speaker; Waveshare 'No Touch' LCD variants do not work.",
+          "Does not keep the factory firmware: flashing erases what was on the board unless you back it up first.",
+          "Not every board/feature is equal: the Waveshare AMOLED 1.75C is experimental and the Spotpear board is not yet listed on pockon.com."
+        ],
+        "howItWorks": [
+          {
+            "title": "Flash the board-specific -full.bin",
+            "detail": "Download the release -full.bin for your board (waveshare-154, waveshare-amoled-175c or spotpear-154-muma) and write it at address 0x0 in Chrome/Edge or with esptool."
+          },
+          {
+            "title": "Start the self-hosted dashboard",
+            "detail": "Run the install script on a computer or server with Docker; it prints a dashboard address and setup code, and your keys and conversations stay on your own host."
+          },
+          {
+            "title": "Join Wi-Fi from the gadget",
+            "detail": "On first boot the gadget shows a QR code; scan it with the phone, pick a 2.4 GHz network and enter the full dashboard address."
+          },
+          {
+            "title": "Link the gadget to your account",
+            "detail": "A second QR code shows six numbers to match in the dashboard; until linked, the gadget still works as a clock."
+          },
+          {
+            "title": "Configure AI and voice providers",
+            "detail": "In the dashboard IA section, sign in with a Claude or ChatGPT plan, OpenCode Go or an API key, then configure a voice provider for hearing and speaking."
+          },
+          {
+            "title": "Install a platform plugin",
+            "detail": "Open Plugins > Loja in the dashboard, install a plugin such as agentes.chat, Tucano, Orca or T3 Code, then pair it with your account."
+          },
+          {
+            "title": "Talk, approve and receive notices",
+            "detail": "Hold the screen to talk and release to send; answers appear on screen and play aloud, and notices can be answered by touch or voice."
+          },
+          {
+            "title": "Update over Wi-Fi when you choose",
+            "detail": "The dashboard checks the project's latest GitHub release and offers the update on the gadget; the gadget verifies size and SHA-256 and rolls back if the new build fails to start."
+          }
+        ],
+        "bestFor": [
+          "Makers who want a pocket screen-and-voice interface for coding and automation agents.",
+          "Users of agentes.chat, Tucano, Orca or T3 Code who want approvals and notices on a desk gadget.",
+          "Owners of Waveshare ESP32-S3-Touch-LCD-1.54, ESP32-S3-Touch-AMOLED-1.75C or Spotpear ESP32-S3-AI-1.54-MUMA boards.",
+          "Self-hosters who want their AI keys and conversations to stay on their own Docker host.",
+          "ESP-IDF developers interested in a plugin-based gadget architecture and adding new boards."
+        ],
+        "skipIf": [
+          "You want a plug-and-play commercial product with no Docker server or API keys.",
+          "You only have classic ESP32, ESP32-C3 or other non-S3 boards, or a non-touch Waveshare LCD variant.",
+          "You do not have a 2.4 GHz Wi-Fi network for the gadget.",
+          "You need a mature, stable release; Pockon is early-stage and its docs are under review.",
+          "You cannot back up the factory firmware before flashing."
+        ],
+        "needsExtraHardware": "One supported ESP32-S3 board with touchscreen, speaker and microphone: Waveshare ESP32-S3-Touch-LCD-1.54 (square, reference), Waveshare ESP32-S3-Touch-AMOLED-1.75C (round, experimental, 'with Battery' SKU 33691) or Spotpear ESP32-S3-AI-1.54-MUMA (battery not included). Also an always-on computer or server running Docker for the dashboard, a USB data cable for the first flash, 2.4 GHz Wi-Fi, and your own AI plan/API key plus a separate voice provider key.",
+        "legalOrSafetyNote": "Pockon is free and open source under Apache-2.0; you pay only for the board and the AI/voice services you choose. It is an independent project, not affiliated with Waveshare or Espressif. Flashing firmware erases what was on the board: save a copy of the factory firmware first (each board page explains how). Only flash firmware from the project's official GitHub releases, and keep the dashboard .env file private because it contains your API keys."
+      }
     }
   ],
   "githubStats": {},
