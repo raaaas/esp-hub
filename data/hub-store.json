@@ -2404,7 +2404,7 @@
       {
         "hash": "367b2ec977f1a8ce6f7fa38d",
         "firstSeen": "2026-12-29",
-        "lastSeen": "2026-12-29"
+        "lastSeen": "2026-12-30"
       },
       {
         "hash": "87991e918d1bb6805ff025fd",
@@ -3439,7 +3439,7 @@
         ]
       },
       "ruview": {
-        "visits": 43,
+        "visits": 44,
         "uniqueHashes": [
           "9bfabbd824bb76bfa430047f",
           "8644d0b243c3430bbabe547b",
@@ -3468,7 +3468,8 @@
           "3b73e7ca33f05dbd7ca1d6aa",
           "b21692e5b4e11da48bf3429a",
           "95f0121ac54f45eefcdf812b",
-          "cc1a9a0bfda7f32649e8e9f8"
+          "cc1a9a0bfda7f32649e8e9f8",
+          "367b2ec977f1a8ce6f7fa38d"
         ]
       },
       "marauder": {
