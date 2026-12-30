@@ -9,7 +9,7 @@
       "votes": 0
     },
     "xiaozhi": {
-      "installs": 4,
+      "installs": 5,
       "votes": 1
     },
     "space-observatory": {
@@ -6090,7 +6090,7 @@
         ]
       },
       "bruce": {
-        "visits": 117,
+        "visits": 118,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -6163,7 +6163,8 @@
           "5d4f9182c353aee1d22cc195",
           "14db54502c349408a69c9057",
           "ec2d2bb2e44e7dfecc44fca4",
-          "4c7374a3f2ce9d2f7b35ad1f"
+          "4c7374a3f2ce9d2f7b35ad1f",
+          "6adbdb775c5e4c6ff8f56eac"
         ]
       },
       "ruview": {
@@ -6264,7 +6265,7 @@
         ]
       },
       "custom": {
-        "visits": 80,
+        "visits": 81,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -6318,7 +6319,8 @@
           "06d50941b24b1e8df874139a",
           "c6150a53776639643512f801",
           "1e581ade7bbec4ffba53986c",
-          "5d4f9182c353aee1d22cc195"
+          "5d4f9182c353aee1d22cc195",
+          "6adbdb775c5e4c6ff8f56eac"
         ]
       },
       "signalsweep": {
@@ -6433,7 +6435,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 91,
+        "visits": 92,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -6493,7 +6495,8 @@
           "1e581ade7bbec4ffba53986c",
           "5d4f9182c353aee1d22cc195",
           "ec2d2bb2e44e7dfecc44fca4",
-          "4c7374a3f2ce9d2f7b35ad1f"
+          "4c7374a3f2ce9d2f7b35ad1f",
+          "6adbdb775c5e4c6ff8f56eac"
         ]
       },
       "gh-openai-openai-live-esp32": {
