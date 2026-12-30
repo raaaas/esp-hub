@@ -6822,7 +6822,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 47,
+        "visits": 48,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -6854,7 +6854,8 @@
           "ec2d2bb2e44e7dfecc44fca4",
           "dd83a987b33115a63d98266e",
           "ce58773e705c0de2493954ad",
-          "214d4b03bff1508df58d9228"
+          "214d4b03bff1508df58d9228",
+          "5ec5e5a6adc03e2525c060ac"
         ]
       },
       "xiaozhi": {
@@ -7033,7 +7034,7 @@
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
-        "visits": 38,
+        "visits": 39,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -7063,7 +7064,8 @@
           "65f03d366b7cf8b9a7bb08fd",
           "1e581ade7bbec4ffba53986c",
           "5d4f9182c353aee1d22cc195",
-          "6adbdb775c5e4c6ff8f56eac"
+          "6adbdb775c5e4c6ff8f56eac",
+          "5ec5e5a6adc03e2525c060ac"
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
@@ -7190,7 +7192,7 @@
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 58,
+        "visits": 59,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -7225,7 +7227,8 @@
           "1e581ade7bbec4ffba53986c",
           "5d4f9182c353aee1d22cc195",
           "ec2d2bb2e44e7dfecc44fca4",
-          "6adbdb775c5e4c6ff8f56eac"
+          "6adbdb775c5e4c6ff8f56eac",
+          "5ec5e5a6adc03e2525c060ac"
         ]
       },
       "meshtastic": {
