@@ -7105,7 +7105,7 @@
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 43,
+        "visits": 44,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -7137,11 +7137,12 @@
           "1e581ade7bbec4ffba53986c",
           "ec2d2bb2e44e7dfecc44fca4",
           "cf397c4b839bbfb15c300bc4",
-          "5ec5e5a6adc03e2525c060ac"
+          "5ec5e5a6adc03e2525c060ac",
+          "c352be43fcc801021bfba79a"
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
-        "visits": 39,
+        "visits": 40,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -7172,7 +7173,8 @@
           "1e581ade7bbec4ffba53986c",
           "5d4f9182c353aee1d22cc195",
           "6adbdb775c5e4c6ff8f56eac",
-          "5ec5e5a6adc03e2525c060ac"
+          "5ec5e5a6adc03e2525c060ac",
+          "c352be43fcc801021bfba79a"
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
@@ -7299,7 +7301,7 @@
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 59,
+        "visits": 60,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -7335,7 +7337,8 @@
           "5d4f9182c353aee1d22cc195",
           "ec2d2bb2e44e7dfecc44fca4",
           "6adbdb775c5e4c6ff8f56eac",
-          "5ec5e5a6adc03e2525c060ac"
+          "5ec5e5a6adc03e2525c060ac",
+          "c352be43fcc801021bfba79a"
         ]
       },
       "meshtastic": {
