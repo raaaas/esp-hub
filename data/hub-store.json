@@ -5066,7 +5066,7 @@
         ]
       },
       "marauder": {
-        "visits": 59,
+        "visits": 60,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -5106,7 +5106,7 @@
         ]
       },
       "custom": {
-        "visits": 58,
+        "visits": 59,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -5152,7 +5152,7 @@
         ]
       },
       "signalsweep": {
-        "visits": 51,
+        "visits": 52,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -5183,11 +5183,12 @@
           "550e7092bd4bf63ebd862e3c",
           "c0dfac173d6344fede75995d",
           "a0868dccd4fd9a78e485b66e",
-          "76006e3960ae6ea515403360"
+          "76006e3960ae6ea515403360",
+          "367b9cc0c2a94acc8bda4468"
         ]
       },
       "aiocgate": {
-        "visits": 37,
+        "visits": 38,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -5212,7 +5213,8 @@
           "693b14b5dd3f609c37fcc47c",
           "550e7092bd4bf63ebd862e3c",
           "c0dfac173d6344fede75995d",
-          "76006e3960ae6ea515403360"
+          "76006e3960ae6ea515403360",
+          "367b9cc0c2a94acc8bda4468"
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
