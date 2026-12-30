@@ -4115,7 +4115,7 @@
         ]
       },
       "marauder": {
-        "visits": 50,
+        "visits": 51,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -4143,11 +4143,12 @@
           "d14db6d7eca04681681750f6",
           "693b14b5dd3f609c37fcc47c",
           "af4bcc0162424af0ab506025",
-          "3384aad90455190e6bbbfda3"
+          "3384aad90455190e6bbbfda3",
+          "54407e10e57fdc2902d3b49e"
         ]
       },
       "custom": {
-        "visits": 48,
+        "visits": 49,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -4180,7 +4181,8 @@
           "2a2975906cea452391f99061",
           "693b14b5dd3f609c37fcc47c",
           "a21fdf51dbf0788bb77a6a4e",
-          "47428b293e71ef0a064dbbc3"
+          "47428b293e71ef0a064dbbc3",
+          "54407e10e57fdc2902d3b49e"
         ]
       },
       "signalsweep": {
