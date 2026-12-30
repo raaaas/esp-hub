@@ -3914,7 +3914,7 @@
         ]
       },
       "signalsweep": {
-        "visits": 46,
+        "visits": 47,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -3942,7 +3942,8 @@
           "95f0121ac54f45eefcdf812b",
           "c577dda9de678f13fc464948",
           "693b14b5dd3f609c37fcc47c",
-          "550e7092bd4bf63ebd862e3c"
+          "550e7092bd4bf63ebd862e3c",
+          "c0dfac173d6344fede75995d"
         ]
       },
       "aiocgate": {
@@ -3974,7 +3975,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 29,
+        "visits": 30,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -3991,7 +3992,8 @@
           "63dee959d705149524eba048",
           "95f0121ac54f45eefcdf812b",
           "d14db6d7eca04681681750f6",
-          "51a84d6ec3bb081d2e909cf0"
+          "51a84d6ec3bb081d2e909cf0",
+          "c0dfac173d6344fede75995d"
         ]
       },
       "xiaozhi": {
@@ -4037,7 +4039,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 32,
+        "visits": 33,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -4059,7 +4061,8 @@
           "cc1a9a0bfda7f32649e8e9f8",
           "a95b0ad6c176748f0541f69f",
           "51a84d6ec3bb081d2e909cf0",
-          "2a2975906cea452391f99061"
+          "2a2975906cea452391f99061",
+          "c0dfac173d6344fede75995d"
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
@@ -4133,7 +4136,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 38,
+        "visits": 39,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -4158,11 +4161,12 @@
           "6bc6c442061181310e38c75e",
           "a95b0ad6c176748f0541f69f",
           "51a84d6ec3bb081d2e909cf0",
-          "c577dda9de678f13fc464948"
+          "c577dda9de678f13fc464948",
+          "c0dfac173d6344fede75995d"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 38,
+        "visits": 39,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -4182,11 +4186,12 @@
           "95f0121ac54f45eefcdf812b",
           "63dee959d705149524eba048",
           "a95b0ad6c176748f0541f69f",
-          "c577dda9de678f13fc464948"
+          "c577dda9de678f13fc464948",
+          "c0dfac173d6344fede75995d"
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 39,
+        "visits": 40,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -4210,7 +4215,8 @@
           "d60713d183c27011fd1bb884",
           "6bc6c442061181310e38c75e",
           "a95b0ad6c176748f0541f69f",
-          "51a84d6ec3bb081d2e909cf0"
+          "51a84d6ec3bb081d2e909cf0",
+          "c0dfac173d6344fede75995d"
         ]
       },
       "gh-espargos-esp-sdr": {
