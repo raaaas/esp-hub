@@ -4708,7 +4708,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 34,
+        "visits": 35,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -4729,7 +4729,8 @@
           "c0dfac173d6344fede75995d",
           "a21fdf51dbf0788bb77a6a4e",
           "0b9e24c614eac9fee051c7ee",
-          "84b21c1d18ed941d66f7e503"
+          "84b21c1d18ed941d66f7e503",
+          "4d6ae8d08b51013b2632178c"
         ]
       },
       "xiaozhi": {
@@ -4812,7 +4813,7 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 31,
+        "visits": 32,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -4834,7 +4835,8 @@
           "eb0404e305a9bfb19845458b",
           "c0dfac173d6344fede75995d",
           "d48514307b7768dca8fe3994",
-          "84b21c1d18ed941d66f7e503"
+          "84b21c1d18ed941d66f7e503",
+          "4d6ae8d08b51013b2632178c"
         ]
       },
       "gh-dchristl-macless-haystack": {
