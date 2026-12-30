@@ -4782,7 +4782,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 36,
+        "visits": 37,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -4807,7 +4807,8 @@
           "2a2975906cea452391f99061",
           "c0dfac173d6344fede75995d",
           "d48514307b7768dca8fe3994",
-          "5cb119957edc9007488b3cd3"
+          "5cb119957edc9007488b3cd3",
+          "38604700c0d073b60e7c0620"
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
@@ -4837,7 +4838,7 @@
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 27,
+        "visits": 28,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -4858,11 +4859,12 @@
           "d14db6d7eca04681681750f6",
           "c577dda9de678f13fc464948",
           "9561da368d90cde45cf71148",
-          "c0dfac173d6344fede75995d"
+          "c0dfac173d6344fede75995d",
+          "38604700c0d073b60e7c0620"
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
-        "visits": 25,
+        "visits": 26,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -4881,7 +4883,8 @@
           "a95b0ad6c176748f0541f69f",
           "c0dfac173d6344fede75995d",
           "3384aad90455190e6bbbfda3",
-          "a994587f33a31ce904c754bf"
+          "a994587f33a31ce904c754bf",
+          "38604700c0d073b60e7c0620"
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
@@ -4919,7 +4922,7 @@
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 44,
+        "visits": 45,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -4944,7 +4947,8 @@
           "54407e10e57fdc2902d3b49e",
           "d48514307b7768dca8fe3994",
           "5cb119957edc9007488b3cd3",
-          "84b21c1d18ed941d66f7e503"
+          "84b21c1d18ed941d66f7e503",
+          "38604700c0d073b60e7c0620"
         ]
       },
       "gh-agamrossen-volanti": {
