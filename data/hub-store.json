@@ -9,7 +9,7 @@
       "votes": 0
     },
     "xiaozhi": {
-      "installs": 7,
+      "installs": 8,
       "votes": 1
     },
     "space-observatory": {
@@ -347,16 +347,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1067,
-    "uniqueVisitors": 1001,
+    "totalVisits": 1069,
+    "uniqueVisitors": 1003,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 549,
-        "newUsers": 506
+        "visits": 551,
+        "newUsers": 508
       }
     },
     "visitors": [
@@ -5364,11 +5364,21 @@
         "hash": "d09b0403df1bc1ea9db88298",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
+      },
+      {
+        "hash": "ea320a14cc615db30eb1ee49",
+        "firstSeen": "2026-12-30",
+        "lastSeen": "2026-12-30"
+      },
+      {
+        "hash": "47ccfc6fed311b0a736f10e5",
+        "firstSeen": "2026-12-30",
+        "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1143,
+        "visits": 1146,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -6350,7 +6360,9 @@
           "f06d440bd4199cd24f0fafb2",
           "809e4bed03e9bf12575e3cc4",
           "d9b34b06e22679d975025801",
-          "d09b0403df1bc1ea9db88298"
+          "d09b0403df1bc1ea9db88298",
+          "ea320a14cc615db30eb1ee49",
+          "47ccfc6fed311b0a736f10e5"
         ]
       },
       "bruce": {
@@ -6486,7 +6498,7 @@
         ]
       },
       "marauder": {
-        "visits": 74,
+        "visits": 76,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -6530,11 +6542,12 @@
           "cbbb494bb88d19efca5d29b6",
           "1e581ade7bbec4ffba53986c",
           "5d4f9182c353aee1d22cc195",
-          "6adbdb775c5e4c6ff8f56eac"
+          "6adbdb775c5e4c6ff8f56eac",
+          "ea320a14cc615db30eb1ee49"
         ]
       },
       "custom": {
-        "visits": 81,
+        "visits": 83,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -6589,7 +6602,8 @@
           "c6150a53776639643512f801",
           "1e581ade7bbec4ffba53986c",
           "5d4f9182c353aee1d22cc195",
-          "6adbdb775c5e4c6ff8f56eac"
+          "6adbdb775c5e4c6ff8f56eac",
+          "ea320a14cc615db30eb1ee49"
         ]
       },
       "signalsweep": {
@@ -6711,7 +6725,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 95,
+        "visits": 96,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -6773,7 +6787,8 @@
           "ec2d2bb2e44e7dfecc44fca4",
           "4c7374a3f2ce9d2f7b35ad1f",
           "6adbdb775c5e4c6ff8f56eac",
-          "5553a06b4ed9152dbf00ad90"
+          "5553a06b4ed9152dbf00ad90",
+          "ea320a14cc615db30eb1ee49"
         ]
       },
       "gh-openai-openai-live-esp32": {
