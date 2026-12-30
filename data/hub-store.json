@@ -9,7 +9,7 @@
       "votes": 0
     },
     "xiaozhi": {
-      "installs": 5,
+      "installs": 6,
       "votes": 1
     },
     "space-observatory": {
@@ -5341,7 +5341,7 @@
         "lastSeen": "2026-12-30"
       },
       {
-        "hash": "e3d0dd5d70f01f2801dc023f",
+        "hash": "24a400a3c202fcd3edcbcdcf",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
       }
@@ -6326,7 +6326,7 @@
           "6c8884fcb529758c158508ca",
           "d430871e063d7c3b999b0c35",
           "0247285cebe96bd037bcfd6d",
-          "e3d0dd5d70f01f2801dc023f"
+          "24a400a3c202fcd3edcbcdcf"
         ]
       },
       "bruce": {
