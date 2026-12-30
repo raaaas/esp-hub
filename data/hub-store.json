@@ -347,16 +347,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1060,
-    "uniqueVisitors": 995,
+    "totalVisits": 1058,
+    "uniqueVisitors": 993,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 542,
-        "newUsers": 500
+        "visits": 540,
+        "newUsers": 498
       }
     },
     "visitors": [
@@ -5321,24 +5321,14 @@
         "lastSeen": "2026-12-30"
       },
       {
-        "hash": "f90cbbd86b0381158157f0cd",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "14b4989686c6e27598126186",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "be6ee90ec3e774e79905cf07",
+        "hash": "542b9abfd8488b6cff60575b",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1137,
+        "visits": 1135,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -6312,9 +6302,7 @@
           "d0ca7cf9868cf7e4f5b4cac4",
           "214d4b03bff1508df58d9228",
           "dc6685e76a74b651ba97b543",
-          "f90cbbd86b0381158157f0cd",
-          "14b4989686c6e27598126186",
-          "be6ee90ec3e774e79905cf07"
+          "542b9abfd8488b6cff60575b"
         ]
       },
       "bruce": {
@@ -6880,7 +6868,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 52,
+        "visits": 53,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -6915,11 +6903,12 @@
           "d30082fd1a01f0876afdc470",
           "1e581ade7bbec4ffba53986c",
           "6adbdb775c5e4c6ff8f56eac",
-          "369ff5637e8d94131917c0c2"
+          "369ff5637e8d94131917c0c2",
+          "214d4b03bff1508df58d9228"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 58,
+        "visits": 59,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -6955,11 +6944,12 @@
           "3052e970f1dd43f78cf9e477",
           "d30082fd1a01f0876afdc470",
           "1e581ade7bbec4ffba53986c",
-          "dd83a987b33115a63d98266e"
+          "dd83a987b33115a63d98266e",
+          "214d4b03bff1508df58d9228"
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 54,
+        "visits": 55,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -6995,7 +6985,8 @@
           "3052e970f1dd43f78cf9e477",
           "d30082fd1a01f0876afdc470",
           "cbbb494bb88d19efca5d29b6",
-          "1e581ade7bbec4ffba53986c"
+          "1e581ade7bbec4ffba53986c",
+          "214d4b03bff1508df58d9228"
         ]
       },
       "gh-espargos-esp-sdr": {
