@@ -9,7 +9,7 @@
       "votes": 0
     },
     "xiaozhi": {
-      "installs": 15,
+      "installs": 16,
       "votes": 1
     },
     "space-observatory": {
@@ -347,16 +347,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1144,
-    "uniqueVisitors": 1071,
+    "totalVisits": 1146,
+    "uniqueVisitors": 1073,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 626,
-        "newUsers": 576
+        "visits": 628,
+        "newUsers": 578
       }
     },
     "visitors": [
@@ -5714,11 +5714,21 @@
         "hash": "218ec209337a836c30523c57",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
+      },
+      {
+        "hash": "8a5551e26ee48111b8e11e38",
+        "firstSeen": "2026-12-30",
+        "lastSeen": "2026-12-30"
+      },
+      {
+        "hash": "6c3a21a128410fa7099cffa5",
+        "firstSeen": "2026-12-30",
+        "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1226,
+        "visits": 1228,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -6769,7 +6779,9 @@
           "ea45ce24d07cc56947ca01d9",
           "8d0f8bc3d45d69f021f45734",
           "61c68d9fd174918305679ac5",
-          "218ec209337a836c30523c57"
+          "218ec209337a836c30523c57",
+          "8a5551e26ee48111b8e11e38",
+          "6c3a21a128410fa7099cffa5"
         ]
       },
       "bruce": {
