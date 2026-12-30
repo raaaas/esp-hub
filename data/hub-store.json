@@ -1788,7 +1788,7 @@
       {
         "hash": "1b965b08a3421bd6d6373fcd",
         "firstSeen": "2026-12-29",
-        "lastSeen": "2026-12-29"
+        "lastSeen": "2026-12-30"
       },
       {
         "hash": "ba29125775242ad055440f30",
@@ -6222,7 +6222,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 87,
+        "visits": 88,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -6280,7 +6280,8 @@
           "1fa89f416d88c1b40fd3abce",
           "1157b58acff7ca1b0013fc2c",
           "3052e970f1dd43f78cf9e477",
-          "35dd7f0f7ac00b61998900c6"
+          "35dd7f0f7ac00b61998900c6",
+          "1b965b08a3421bd6d6373fcd"
         ]
       },
       "gh-marcho78-offgrid-os": {
