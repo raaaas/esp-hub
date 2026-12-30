@@ -347,16 +347,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1046,
-    "uniqueVisitors": 982,
+    "totalVisits": 1045,
+    "uniqueVisitors": 981,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 528,
-        "newUsers": 487
+        "visits": 527,
+        "newUsers": 486
       }
     },
     "visitors": [
@@ -5261,19 +5261,14 @@
         "lastSeen": "2026-12-30"
       },
       {
-        "hash": "8e8abcc7a26461526ecfef43",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "76f9af06d6e44f47ba4fcff6",
+        "hash": "c750cc8eff1ae0b18867a66f",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1123,
+        "visits": 1122,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -6235,8 +6230,7 @@
           "60617179734068c4416a4b9e",
           "bf1625ece3dd42211eec105e",
           "882d31dc46b2d66f0f81dc7b",
-          "8e8abcc7a26461526ecfef43",
-          "76f9af06d6e44f47ba4fcff6"
+          "c750cc8eff1ae0b18867a66f"
         ]
       },
       "bruce": {
