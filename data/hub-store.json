@@ -5607,7 +5607,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 37,
+        "visits": 38,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -5630,7 +5630,8 @@
           "0b9e24c614eac9fee051c7ee",
           "84b21c1d18ed941d66f7e503",
           "4d6ae8d08b51013b2632178c",
-          "1b94fe180cd82fe7073052ee"
+          "1b94fe180cd82fe7073052ee",
+          "26341fa7bff92ba22ba61bbd"
         ]
       },
       "xiaozhi": {
@@ -5723,7 +5724,7 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 33,
+        "visits": 34,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -5746,7 +5747,8 @@
           "c0dfac173d6344fede75995d",
           "d48514307b7768dca8fe3994",
           "84b21c1d18ed941d66f7e503",
-          "4d6ae8d08b51013b2632178c"
+          "4d6ae8d08b51013b2632178c",
+          "26341fa7bff92ba22ba61bbd"
         ]
       },
       "gh-dchristl-macless-haystack": {
@@ -5780,7 +5782,7 @@
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
-        "visits": 30,
+        "visits": 31,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -5803,7 +5805,8 @@
           "38604700c0d073b60e7c0620",
           "3d570a7599579440f4273614",
           "d4ef36a0554e82df0d73a789",
-          "76006e3960ae6ea515403360"
+          "76006e3960ae6ea515403360",
+          "26341fa7bff92ba22ba61bbd"
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
