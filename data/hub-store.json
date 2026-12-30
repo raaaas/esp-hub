@@ -7708,7 +7708,7 @@
         ]
       },
       "gh-openai-openai-live-esp32": {
-        "visits": 58,
+        "visits": 59,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c99c429c8eff22519929d952",
@@ -7752,7 +7752,8 @@
           "80ef75e9b00ebb95f5e1fbfc",
           "81a33dbe8979ecd0315a9293",
           "b3f8e1bc6c654378f8811998",
-          "5ca028f8f939d2ab6f293451"
+          "5ca028f8f939d2ab6f293451",
+          "0dbfd3e26949a13a671ac189"
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
@@ -7875,7 +7876,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 60,
+        "visits": 61,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -7918,7 +7919,8 @@
           "b5204d099f5802864e945246",
           "81a33dbe8979ecd0315a9293",
           "841056c433f59ed25a98e454",
-          "5ca028f8f939d2ab6f293451"
+          "5ca028f8f939d2ab6f293451",
+          "0dbfd3e26949a13a671ac189"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
@@ -8152,7 +8154,7 @@
         ]
       },
       "gh-marcho78-offgrid-os": {
-        "visits": 46,
+        "visits": 47,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8183,7 +8185,8 @@
           "80ef75e9b00ebb95f5e1fbfc",
           "61c68d9fd174918305679ac5",
           "81a33dbe8979ecd0315a9293",
-          "5ca028f8f939d2ab6f293451"
+          "5ca028f8f939d2ab6f293451",
+          "0dbfd3e26949a13a671ac189"
         ]
       }
     }
