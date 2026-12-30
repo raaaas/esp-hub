@@ -347,16 +347,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1058,
-    "uniqueVisitors": 993,
+    "totalVisits": 1057,
+    "uniqueVisitors": 992,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 540,
-        "newUsers": 498
+        "visits": 539,
+        "newUsers": 497
       }
     },
     "visitors": [
@@ -5319,16 +5319,11 @@
         "hash": "dc6685e76a74b651ba97b543",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "f90cbbd86b0381158157f0cd",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1135,
+        "visits": 1134,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -6301,8 +6296,7 @@
           "0f63a37fda8b65b2f8a830c3",
           "d0ca7cf9868cf7e4f5b4cac4",
           "214d4b03bff1508df58d9228",
-          "dc6685e76a74b651ba97b543",
-          "f90cbbd86b0381158157f0cd"
+          "dc6685e76a74b651ba97b543"
         ]
       },
       "bruce": {
@@ -6868,7 +6862,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 52,
+        "visits": 53,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -6903,7 +6897,8 @@
           "d30082fd1a01f0876afdc470",
           "1e581ade7bbec4ffba53986c",
           "6adbdb775c5e4c6ff8f56eac",
-          "369ff5637e8d94131917c0c2"
+          "369ff5637e8d94131917c0c2",
+          "214d4b03bff1508df58d9228"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
@@ -6947,7 +6942,7 @@
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 54,
+        "visits": 55,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -6983,7 +6978,8 @@
           "3052e970f1dd43f78cf9e477",
           "d30082fd1a01f0876afdc470",
           "cbbb494bb88d19efca5d29b6",
-          "1e581ade7bbec4ffba53986c"
+          "1e581ade7bbec4ffba53986c",
+          "214d4b03bff1508df58d9228"
         ]
       },
       "gh-espargos-esp-sdr": {
