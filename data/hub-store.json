@@ -3782,7 +3782,7 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 26,
+        "visits": 27,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -3799,7 +3799,8 @@
           "fcb485aa2112c611b38ec925",
           "95f0121ac54f45eefcdf812b",
           "d60713d183c27011fd1bb884",
-          "d14db6d7eca04681681750f6"
+          "d14db6d7eca04681681750f6",
+          "51a84d6ec3bb081d2e909cf0"
         ]
       },
       "gh-dchristl-macless-haystack": {
@@ -3924,7 +3925,7 @@
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 40,
+        "visits": 41,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -3944,7 +3945,8 @@
           "e0f61bcc02bb4324c517b07d",
           "2da8bc3ebf92eaeb5f019817",
           "95f0121ac54f45eefcdf812b",
-          "cc1a9a0bfda7f32649e8e9f8"
+          "cc1a9a0bfda7f32649e8e9f8",
+          "51a84d6ec3bb081d2e909cf0"
         ]
       },
       "meshtastic": {
