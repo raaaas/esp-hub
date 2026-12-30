@@ -450,16 +450,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1280,
-    "uniqueVisitors": 1183,
+    "totalVisits": 1279,
+    "uniqueVisitors": 1180,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 762,
-        "newUsers": 688
+        "visits": 761,
+        "newUsers": 685
       }
     },
     "visitors": [
@@ -6362,26 +6362,11 @@
         "hash": "7aa67d14580f1de32b542e91",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "fd0982184b69573ce1ba419d",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "db90424457d4039f100a38ac",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "ca37752413243e15306652c9",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1369,
+        "visits": 1367,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -7539,10 +7524,7 @@
           "79f55f8758fb338e27de2e92",
           "439f9bbbba8fff1635b22b75",
           "89664ce9ac8728e6825d9e13",
-          "7aa67d14580f1de32b542e91",
-          "fd0982184b69573ce1ba419d",
-          "db90424457d4039f100a38ac",
-          "ca37752413243e15306652c9"
+          "7aa67d14580f1de32b542e91"
         ]
       },
       "bruce": {
@@ -8564,7 +8546,7 @@
         ]
       },
       "gh-luizgustavosaraiva-pockon": {
-        "visits": 5,
+        "visits": 6,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "3971bc2e557547e4b1f32e18",
