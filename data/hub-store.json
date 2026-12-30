@@ -389,7 +389,7 @@
       {
         "hash": "0f6ba597e73bf94e99b53cfa",
         "firstSeen": "2026-12-29",
-        "lastSeen": "2026-12-29"
+        "lastSeen": "2026-12-30"
       },
       {
         "hash": "ba51ed022bcf25694e4898ff",
@@ -4397,7 +4397,7 @@
         "lastSeen": "2026-12-30"
       },
       {
-        "hash": "3464c36b9c4b1477019c4be4",
+        "hash": "6fd5206114b3255ae8c9da1c",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
       }
@@ -5198,11 +5198,11 @@
           "d0d307e2ae3a4292c8662dd5",
           "9b563e37d68652190c6b806f",
           "c6150a53776639643512f801",
-          "3464c36b9c4b1477019c4be4"
+          "6fd5206114b3255ae8c9da1c"
         ]
       },
       "bruce": {
-        "visits": 96,
+        "visits": 97,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -5264,7 +5264,8 @@
           "367b9cc0c2a94acc8bda4468",
           "4ed86ffbd8aa4bb894e62e21",
           "bd7ea4bbab16bcd214b29fcb",
-          "a8e26ac6c8d3c7a38017b3ab"
+          "a8e26ac6c8d3c7a38017b3ab",
+          "0f6ba597e73bf94e99b53cfa"
         ]
       },
       "ruview": {
@@ -5695,7 +5696,7 @@
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 51,
+        "visits": 52,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -5726,7 +5727,8 @@
           "e9a306366ef4e018503ebda6",
           "3d570a7599579440f4273614",
           "f2df1e1960c80c4b38e951ad",
-          "76006e3960ae6ea515403360"
+          "76006e3960ae6ea515403360",
+          "0f6ba597e73bf94e99b53cfa"
         ]
       },
       "gh-agamrossen-volanti": {
@@ -5797,7 +5799,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 80,
+        "visits": 81,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -5850,7 +5852,8 @@
           "f2df1e1960c80c4b38e951ad",
           "76006e3960ae6ea515403360",
           "4ed86ffbd8aa4bb894e62e21",
-          "bd7ea4bbab16bcd214b29fcb"
+          "bd7ea4bbab16bcd214b29fcb",
+          "0f6ba597e73bf94e99b53cfa"
         ]
       },
       "gh-marcho78-offgrid-os": {
