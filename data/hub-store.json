@@ -347,16 +347,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1274,
-    "uniqueVisitors": 1180,
+    "totalVisits": 1270,
+    "uniqueVisitors": 1176,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 756,
-        "newUsers": 685
+        "visits": 752,
+        "newUsers": 681
       }
     },
     "visitors": [
@@ -6236,34 +6236,14 @@
         "lastSeen": "2026-12-30"
       },
       {
-        "hash": "dd43d3682f351cacd33ad80f",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "33c9b34243fb485b176c9afb",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "b3613654ab12ab15ec2e6b9e",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "2c8d95a5f997d93153ad7b97",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "3db5c64514eb8fd23c0ae31f",
+        "hash": "79f55f8758fb338e27de2e92",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1365,
+        "visits": 1362,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -7418,10 +7398,7 @@
           "93b94e0edc81f7602abbff09",
           "4d8413ba050d2c00a97d18c2",
           "66b35ed689bec75162be5c6c",
-          "dd43d3682f351cacd33ad80f",
-          "b3613654ab12ab15ec2e6b9e",
-          "2c8d95a5f997d93153ad7b97",
-          "3db5c64514eb8fd23c0ae31f"
+          "79f55f8758fb338e27de2e92"
         ]
       },
       "bruce": {
@@ -8314,7 +8291,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 130,
+        "visits": 129,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8402,8 +8379,7 @@
           "0dbfd3e26949a13a671ac189",
           "cb4d7e57b17fafdde8ec0951",
           "8535c0fdf6faaed7b1985a06",
-          "4d8413ba050d2c00a97d18c2",
-          "33c9b34243fb485b176c9afb"
+          "4d8413ba050d2c00a97d18c2"
         ]
       },
       "gh-marcho78-offgrid-os": {
@@ -8445,6 +8421,5 @@
       }
     }
   },
-  "apiAuth": null,
-  "projectOwnership": {}
+  "apiAuth": null
 }
