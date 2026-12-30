@@ -348,7 +348,7 @@
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
     "totalVisits": 1271,
-    "uniqueVisitors": 1177,
+    "uniqueVisitors": 1176,
     "daily": {
       "2026-12-29": {
         "visits": 518,
@@ -356,7 +356,7 @@
       },
       "2026-12-30": {
         "visits": 753,
-        "newUsers": 682
+        "newUsers": 681
       }
     },
     "visitors": [
@@ -6239,11 +6239,6 @@
         "hash": "79f55f8758fb338e27de2e92",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
-      },
-      {
-        "hash": "da6d840fa7454f7c3ed5d020",
-        "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
@@ -7403,8 +7398,7 @@
           "93b94e0edc81f7602abbff09",
           "4d8413ba050d2c00a97d18c2",
           "66b35ed689bec75162be5c6c",
-          "79f55f8758fb338e27de2e92",
-          "da6d840fa7454f7c3ed5d020"
+          "79f55f8758fb338e27de2e92"
         ]
       },
       "bruce": {
@@ -8427,6 +8421,5 @@
       }
     }
   },
-  "apiAuth": null,
-  "projectOwnership": {}
+  "apiAuth": null
 }
