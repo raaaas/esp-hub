@@ -39,6 +39,29 @@
   },
   "submissions": [
     {
+      "id": "req-myanatkd-qepa",
+      "repo": "luizgustavosaraiva/pockon",
+      "repoUrl": "https://github.com/luizgustavosaraiva/pockon",
+      "name": "Pockon",
+      "tagline": "Open-source pocket gadget firmware for AI agents with hold-to-talk voice, approvals, notifications and a self-hosted dashboard.",
+      "category": "ai-voice",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "defaultOffset": "0x0",
+      "defaultBaud": 921600,
+      "hasReleaseBin": true,
+      "latestTag": "v0.3.27",
+      "stars": 5,
+      "license": "Apache-2.0",
+      "submitterHandle": "@esp-hub-bot",
+      "notes": "ESP32-S3 only (8 MB PSRAM, 16 MB flash min., touch screen, mic + speaker). Boards: Waveshare ESP32-S3-Touch-LCD-1.54, ESP32-S3-Touch-AMOLED-1.75C (experimental), Spotpear ESP32-S3-AI-1.54-MUMA. Flash the -full.bin at 0x0; dashboard runs in Docker and needs AI + voice keys.",
+      "votes": 1,
+      "status": "approved",
+      "createdAt": "2026-12-30",
+      "approvedAt": "2026-12-30"
+    },
+    {
       "id": "req-wled",
       "repo": "Aircoookie/WLED",
       "repoUrl": "https://github.com/Aircoookie/WLED",
