@@ -7700,7 +7700,7 @@
         ]
       },
       "bruce": {
-        "visits": 148,
+        "visits": 149,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -7863,7 +7863,7 @@
         ]
       },
       "marauder": {
-        "visits": 91,
+        "visits": 92,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -8141,7 +8141,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 127,
+        "visits": 128,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -8404,7 +8404,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 63,
+        "visits": 64,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8453,7 +8453,7 @@
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 76,
+        "visits": 77,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8605,7 +8605,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 133,
+        "visits": 134,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8746,17 +8746,24 @@
         ]
       },
       "gh-aircoookie-wled": {
-        "visits": 3,
+        "visits": 4,
         "uniqueHashes": [
           "f7057ca0f0ac2c9d4612254b",
           "0c7093f71946bbd3830bf53b",
-          "82812f6ebcd119a885290cf2"
+          "82812f6ebcd119a885290cf2",
+          "95f0121ac54f45eefcdf812b"
         ]
       },
       "gh-keven-crick-hardwire": {
         "visits": 1,
         "uniqueHashes": [
           "82812f6ebcd119a885290cf2"
+        ]
+      },
+      "gh-1technophile-openmqttgateway": {
+        "visits": 1,
+        "uniqueHashes": [
+          "95f0121ac54f45eefcdf812b"
         ]
       }
     }
