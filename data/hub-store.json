@@ -33,7 +33,7 @@
       "votes": 0
     },
     "gh-risinek-esp32-wifi-penetration-tool": {
-      "installs": 2,
+      "installs": 1,
       "votes": 0
     },
     "gh-luizgustavosaraiva-pockon": {
@@ -450,20 +450,16 @@
   "githubStats": {},
   "analytics": {
     "salt": "59c064f177474267800c67cbe63caf04",
-    "totalVisits": 1293,
-    "uniqueVisitors": 1189,
+    "totalVisits": 1279,
+    "uniqueVisitors": 1182,
     "daily": {
       "2026-12-29": {
         "visits": 518,
         "newUsers": 495
       },
       "2026-12-30": {
-        "visits": 764,
-        "newUsers": 686
-      },
-      "2026-12-31": {
-        "visits": 11,
-        "newUsers": 8
+        "visits": 761,
+        "newUsers": 687
       }
     },
     "visitors": [
@@ -1230,7 +1226,7 @@
       {
         "hash": "32a9a5b56404142850596c19",
         "firstSeen": "2026-12-29",
-        "lastSeen": "2026-12-30"
+        "lastSeen": "2026-12-29"
       },
       {
         "hash": "4ef86cf8795882fc1daed5e0",
@@ -2385,7 +2381,7 @@
       {
         "hash": "fa0e1c9f4da03c7cd566b6b9",
         "firstSeen": "2026-12-29",
-        "lastSeen": "2026-12-31"
+        "lastSeen": "2026-12-29"
       },
       {
         "hash": "b604a5213b4a804dab878e7f",
@@ -2510,7 +2506,7 @@
       {
         "hash": "b21692e5b4e11da48bf3429a",
         "firstSeen": "2026-12-29",
-        "lastSeen": "2026-12-31"
+        "lastSeen": "2026-12-30"
       },
       {
         "hash": "367b2ec977f1a8ce6f7fa38d",
@@ -3905,7 +3901,7 @@
       {
         "hash": "8ad6295047ff1b7414c76925",
         "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-31"
+        "lastSeen": "2026-12-30"
       },
       {
         "hash": "37cf0f4b1ca63432b528b044",
@@ -6190,7 +6186,7 @@
       {
         "hash": "66100515cb3309a11403b5b8",
         "firstSeen": "2026-12-30",
-        "lastSeen": "2026-12-31"
+        "lastSeen": "2026-12-30"
       },
       {
         "hash": "c9ce4f64546f9523471139f3",
@@ -6368,54 +6364,19 @@
         "lastSeen": "2026-12-30"
       },
       {
-        "hash": "c6262d07393dd152fa21b901",
+        "hash": "fd0982184b69573ce1ba419d",
         "firstSeen": "2026-12-30",
         "lastSeen": "2026-12-30"
       },
       {
-        "hash": "c51846885e23671a7e4106c3",
-        "firstSeen": "2026-12-31",
-        "lastSeen": "2026-12-31"
-      },
-      {
-        "hash": "308ebc93569db49547697348",
-        "firstSeen": "2026-12-31",
-        "lastSeen": "2026-12-31"
-      },
-      {
-        "hash": "d949714a1c59652f84342f21",
-        "firstSeen": "2026-12-31",
-        "lastSeen": "2026-12-31"
-      },
-      {
-        "hash": "1f4136f6f648efe02bd88672",
-        "firstSeen": "2026-12-31",
-        "lastSeen": "2026-12-31"
-      },
-      {
-        "hash": "620faa2b8488f4b0ffab70ab",
-        "firstSeen": "2026-12-31",
-        "lastSeen": "2026-12-31"
-      },
-      {
-        "hash": "9a68f2028653e413ede63078",
-        "firstSeen": "2026-12-31",
-        "lastSeen": "2026-12-31"
-      },
-      {
-        "hash": "26266f3ebe6f55195ffd15f2",
-        "firstSeen": "2026-12-31",
-        "lastSeen": "2026-12-31"
-      },
-      {
-        "hash": "166bedd3a43551059f1e6929",
-        "firstSeen": "2026-12-31",
-        "lastSeen": "2026-12-31"
+        "hash": "db90424457d4039f100a38ac",
+        "firstSeen": "2026-12-30",
+        "lastSeen": "2026-12-30"
       }
     ],
     "repoTraffic": {
       "space-observatory": {
-        "visits": 1383,
+        "visits": 1368,
         "uniqueHashes": [
           "d6f3d4e20fdf0648ed32343b",
           "92f10f1d5565197522941393",
@@ -7574,18 +7535,12 @@
           "439f9bbbba8fff1635b22b75",
           "89664ce9ac8728e6825d9e13",
           "7aa67d14580f1de32b542e91",
-          "c6262d07393dd152fa21b901",
-          "c51846885e23671a7e4106c3",
-          "308ebc93569db49547697348",
-          "d949714a1c59652f84342f21",
-          "1f4136f6f648efe02bd88672",
-          "9a68f2028653e413ede63078",
-          "26266f3ebe6f55195ffd15f2",
-          "166bedd3a43551059f1e6929"
+          "fd0982184b69573ce1ba419d",
+          "db90424457d4039f100a38ac"
         ]
       },
       "bruce": {
-        "visits": 148,
+        "visits": 145,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -7677,13 +7632,11 @@
           "cb4d7e57b17fafdde8ec0951",
           "8535c0fdf6faaed7b1985a06",
           "94343e84ddd056ce5ac6a7d5",
-          "4d8413ba050d2c00a97d18c2",
-          "1f4136f6f648efe02bd88672",
-          "166bedd3a43551059f1e6929"
+          "4d8413ba050d2c00a97d18c2"
         ]
       },
       "ruview": {
-        "visits": 86,
+        "visits": 85,
         "uniqueHashes": [
           "9bfabbd824bb76bfa430047f",
           "8644d0b243c3430bbabe547b",
@@ -7742,12 +7695,11 @@
           "0dbfd3e26949a13a671ac189",
           "0f6ba597e73bf94e99b53cfa",
           "82812f6ebcd119a885290cf2",
-          "66b35ed689bec75162be5c6c",
-          "166bedd3a43551059f1e6929"
+          "66b35ed689bec75162be5c6c"
         ]
       },
       "marauder": {
-        "visits": 92,
+        "visits": 90,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -7803,13 +7755,11 @@
           "81a33dbe8979ecd0315a9293",
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
-          "82812f6ebcd119a885290cf2",
-          "1f4136f6f648efe02bd88672",
-          "166bedd3a43551059f1e6929"
+          "82812f6ebcd119a885290cf2"
         ]
       },
       "custom": {
-        "visits": 101,
+        "visits": 96,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -7874,14 +7824,11 @@
           "81a33dbe8979ecd0315a9293",
           "676177f6d55debf86091b183",
           "0dbfd3e26949a13a671ac189",
-          "c9ce4f64546f9523471139f3",
-          "308ebc93569db49547697348",
-          "1f4136f6f648efe02bd88672",
-          "166bedd3a43551059f1e6929"
+          "c9ce4f64546f9523471139f3"
         ]
       },
       "signalsweep": {
-        "visits": 80,
+        "visits": 77,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -7930,14 +7877,11 @@
           "81a33dbe8979ecd0315a9293",
           "841056c433f59ed25a98e454",
           "0dbfd3e26949a13a671ac189",
-          "4d8413ba050d2c00a97d18c2",
-          "308ebc93569db49547697348",
-          "1f4136f6f648efe02bd88672",
-          "166bedd3a43551059f1e6929"
+          "4d8413ba050d2c00a97d18c2"
         ]
       },
       "aiocgate": {
-        "visits": 60,
+        "visits": 58,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -7977,13 +7921,11 @@
           "b5204d099f5802864e945246",
           "81a33dbe8979ecd0315a9293",
           "841056c433f59ed25a98e454",
-          "0dbfd3e26949a13a671ac189",
-          "308ebc93569db49547697348",
-          "166bedd3a43551059f1e6929"
+          "0dbfd3e26949a13a671ac189"
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 62,
+        "visits": 56,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8023,14 +7965,11 @@
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
           "568f1933ad2c15a21b619424",
-          "98bb4bfed690107ffd00a21c",
-          "308ebc93569db49547697348",
-          "1f4136f6f648efe02bd88672",
-          "166bedd3a43551059f1e6929"
+          "98bb4bfed690107ffd00a21c"
         ]
       },
       "xiaozhi": {
-        "visits": 128,
+        "visits": 126,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -8113,9 +8052,7 @@
           "cb4d7e57b17fafdde8ec0951",
           "98bb4bfed690107ffd00a21c",
           "94343e84ddd056ce5ac6a7d5",
-          "82812f6ebcd119a885290cf2",
-          "1f4136f6f648efe02bd88672",
-          "166bedd3a43551059f1e6929"
+          "82812f6ebcd119a885290cf2"
         ]
       },
       "gh-openai-openai-live-esp32": {
@@ -8171,7 +8108,7 @@
         ]
       },
       "gh-timbeh-esp32c3-openhaystack": {
-        "visits": 51,
+        "visits": 49,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8205,13 +8142,11 @@
           "48ef30fe7cc2c1f71767d6fa",
           "81a33dbe8979ecd0315a9293",
           "5ca028f8f939d2ab6f293451",
-          "0dbfd3e26949a13a671ac189",
-          "308ebc93569db49547697348",
-          "166bedd3a43551059f1e6929"
+          "0dbfd3e26949a13a671ac189"
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 54,
+        "visits": 51,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8249,14 +8184,11 @@
           "81a33dbe8979ecd0315a9293",
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
-          "4d8413ba050d2c00a97d18c2",
-          "308ebc93569db49547697348",
-          "620faa2b8488f4b0ffab70ab",
-          "166bedd3a43551059f1e6929"
+          "4d8413ba050d2c00a97d18c2"
         ]
       },
       "gh-cyyself-freeeuicc-hw": {
-        "visits": 48,
+        "visits": 46,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8293,13 +8225,11 @@
           "61c68d9fd174918305679ac5",
           "81a33dbe8979ecd0315a9293",
           "0dbfd3e26949a13a671ac189",
-          "c9ce4f64546f9523471139f3",
-          "308ebc93569db49547697348",
-          "166bedd3a43551059f1e6929"
+          "c9ce4f64546f9523471139f3"
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 64,
+        "visits": 62,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8344,13 +8274,11 @@
           "841056c433f59ed25a98e454",
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
-          "82812f6ebcd119a885290cf2",
-          "308ebc93569db49547697348",
-          "166bedd3a43551059f1e6929"
+          "82812f6ebcd119a885290cf2"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 77,
+        "visits": 75,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8399,13 +8327,11 @@
           "98bb4bfed690107ffd00a21c",
           "0f6ba597e73bf94e99b53cfa",
           "94343e84ddd056ce5ac6a7d5",
-          "82812f6ebcd119a885290cf2",
-          "308ebc93569db49547697348",
-          "166bedd3a43551059f1e6929"
+          "82812f6ebcd119a885290cf2"
         ]
       },
       "gh-agamrossen-volanti": {
-        "visits": 65,
+        "visits": 64,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8451,12 +8377,11 @@
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
           "82812f6ebcd119a885290cf2",
-          "4d8413ba050d2c00a97d18c2",
-          "308ebc93569db49547697348"
+          "4d8413ba050d2c00a97d18c2"
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 69,
+        "visits": 67,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8500,13 +8425,11 @@
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
           "568f1933ad2c15a21b619424",
-          "66b35ed689bec75162be5c6c",
-          "308ebc93569db49547697348",
-          "166bedd3a43551059f1e6929"
+          "66b35ed689bec75162be5c6c"
         ]
       },
       "meshtastic": {
-        "visits": 133,
+        "visits": 129,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8594,14 +8517,11 @@
           "0dbfd3e26949a13a671ac189",
           "cb4d7e57b17fafdde8ec0951",
           "8535c0fdf6faaed7b1985a06",
-          "4d8413ba050d2c00a97d18c2",
-          "308ebc93569db49547697348",
-          "1f4136f6f648efe02bd88672",
-          "166bedd3a43551059f1e6929"
+          "4d8413ba050d2c00a97d18c2"
         ]
       },
       "gh-marcho78-offgrid-os": {
-        "visits": 50,
+        "visits": 49,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8634,41 +8554,20 @@
           "81a33dbe8979ecd0315a9293",
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
-          "98bb4bfed690107ffd00a21c",
-          "166bedd3a43551059f1e6929"
+          "98bb4bfed690107ffd00a21c"
         ]
       },
       "gh-luizgustavosaraiva-pockon": {
-        "visits": 9,
+        "visits": 5,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "3971bc2e557547e4b1f32e18",
-          "9561da368d90cde45cf71148",
-          "308ebc93569db49547697348",
-          "166bedd3a43551059f1e6929"
-        ]
-      },
-      "gh-aircoookie-wled": {
-        "visits": 2,
-        "uniqueHashes": [
-          "308ebc93569db49547697348",
-          "166bedd3a43551059f1e6929"
-        ]
-      },
-      "gh-1technophile-openmqttgateway": {
-        "visits": 1,
-        "uniqueHashes": [
-          "308ebc93569db49547697348"
-        ]
-      },
-      "gh-bitmaker-hub-nerdminer-v2": {
-        "visits": 1,
-        "uniqueHashes": [
-          "308ebc93569db49547697348"
+          "9561da368d90cde45cf71148"
         ]
       }
     }
   },
   "apiAuth": null,
-  "projectOwnership": {}
+  "projectOwnership": {},
+  "claimChallenges": {}
 }

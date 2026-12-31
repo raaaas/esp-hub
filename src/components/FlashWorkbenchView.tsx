@@ -670,6 +670,18 @@ export function FlashWorkbenchView({
                         )}
                       </div>
                     )}
+                    {selectedAsset && (
+                      <p
+                        data-testid="firmware-integrity-status"
+                        className={`font-mono text-[10px] leading-relaxed ${
+                          selectedAsset.sha256 ? 'text-[#86efac]' : 'text-[#fcd34d]'
+                        }`}
+                      >
+                        {selectedAsset.sha256
+                          ? `SHA-256 (${selectedAsset.checksumSource === 'github-digest' ? 'GitHub release digest' : 'checksum file'}): ${selectedAsset.sha256.slice(0, 16)}… — verified before flashing.`
+                          : 'No SHA-256 checksum published in release metadata. Digest will still be calculated locally before flashing.'}
+                      </p>
+                    )}
                   </div>
                 )}
 

@@ -1,0 +1,30 @@
+{
+  "formatVersion": 1,
+  "kind": "rf",
+  "id": "nrf24l01-pa",
+  "name": "NRF24L01+ 2.4GHz Transceiver",
+  "shortName": "NRF24L01+",
+  "chipset": "Nordic nRF24L01+",
+  "operatingVoltage": "1.9V – 3.6V",
+  "logicVoltage": "3.3V",
+  "fiveVoltTolerant": false,
+  "bus": "SPI",
+  "currentMa": "115 mA TX peak (PA+LNA)",
+  "datasheetUrl": "https://www.sparkfun.com/datasheets/Components/SMD/nRF24L01Pluss_Preliminary_Product_Specification_v1_0.pdf",
+  "referenceUrl": "https://github.com/nRF24/RF24",
+  "description": "2.4GHz wireless transceiver over SPI (add a 10uF capacitor across VCC/GND).",
+  "warnings": [
+    "3.3V VCC ONLY — 5V destroys the chip."
+  ],
+  "pins": [
+    { "num": 1, "name": "GND", "roles": ["ground"], "voltage": "0V" },
+    { "num": 2, "name": "VCC", "roles": ["power"], "voltage": "3.3V" },
+    { "num": 3, "name": "CE", "roles": ["control", "gpio"], "voltage": "3.3V" },
+    { "num": 4, "name": "CSN", "roles": ["spi-cs"], "activeLow": true, "voltage": "3.3V" },
+    { "num": 5, "name": "SCK", "roles": ["spi-sck"], "voltage": "3.3V" },
+    { "num": 6, "name": "MOSI", "roles": ["spi-mosi"], "voltage": "3.3V" },
+    { "num": 7, "name": "MISO", "roles": ["spi-miso"], "voltage": "3.3V" },
+    { "num": 8, "name": "IRQ", "roles": ["signal", "gpio"], "voltage": "3.3V" }
+  ],
+  "libraryHint": "RF24 / nrf24l01"
+}

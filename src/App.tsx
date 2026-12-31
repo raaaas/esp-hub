@@ -31,6 +31,11 @@ import {
   matchReleaseAsset,
   validateFlashOffset,
 } from './utils/flashUtils';
+import {
+  MAX_FIRMWARE_BYTES,
+  readStreamWithSizeLimit,
+  verifyFirmwareIntegrity,
+} from './utils/integrityUtils';
 import type {EspChipTarget} from './utils/espEmuBridge';
 import {repoSubmissionToFirmwareProject} from './utils/hubUtils';
 import {getRepoDossier} from './utils/repoDocs';
@@ -47,6 +52,9 @@ const FlashWorkbenchView = lazy(() =>
 );
 const EmulatorWorkbenchView = lazy(() =>
   import('./components/EmulatorWorkbenchView').then((mod) => ({default: mod.EmulatorWorkbenchView})),
+);
+const StudioWorkbenchView = lazy(() =>
+  import('./components/StudioWorkbenchView').then((mod) => ({default: mod.StudioWorkbenchView})),
 );
 const SubmitRepoView = lazy(() =>
   import('./components/SubmitRepoView').then((mod) => ({default: mod.SubmitRepoView})),
@@ -137,6 +145,12 @@ function loadHistory(): FlashHistoryItem[] {
 
 function getInitialView(): AppView {
   try {
+    if (
+      window.location.hash.startsWith('#project=') ||
+      window.location.hash.startsWith('#replay=')
+    ) {
+      return 'studio';
+    }
     return parseAppRoute(window.location.pathname, window.location.search).view;
   } catch {
     return 'select';
@@ -176,6 +190,14 @@ function getInitialFirmwareId(): string {
 
 export default function App({initial}: {initial?: AppInitialState} = {}) {
   const [activeView, setActiveView] = useState<AppView>(initial?.view ?? getInitialView);
+  useEffect(() => {
+    if (
+      window.location.hash.startsWith('#project=') ||
+      window.location.hash.startsWith('#replay=')
+    ) {
+      setActiveView('studio');
+    }
+  }, []);
   const [selectedFwId, setSelectedFwId] = useState<string>(
     initial?.fwId ?? getInitialFirmwareId,
   );
@@ -413,6 +435,7 @@ export default function App({initial}: {initial?: AppInitialState} = {}) {
       latestTag?: string;
       stars?: number;
       license?: string;
+      imageUrl?: string;
       submitterHandle: string;
       notes: string;
       approveImmediately?: boolean;
@@ -444,11 +467,16 @@ export default function App({initial}: {initial?: AppInitialState} = {}) {
   );
 
   const handleUpdateRepoGuide = useCallback(
-    async (idOrSlug: string, dossier: Partial<RepoDossier>) => {
+    async (idOrSlug: string, dossier: Partial<RepoDossier>, ownerToken?: string) => {
       try {
+        const headers: Record<string, string> = {'Content-Type': 'application/json'};
+        const trimmedToken = ownerToken?.trim();
+        if (trimmedToken) {
+          headers.Authorization = `Bearer ${trimmedToken}`;
+        }
         const res = await fetch(`/api/hub/requests/${encodeURIComponent(idOrSlug)}/guide`, {
           method: 'PATCH',
-          headers: {'Content-Type': 'application/json'},
+          headers,
           body: JSON.stringify({dossier}),
         });
         const json = await res.json();
@@ -902,20 +930,55 @@ export default function App({initial}: {initial?: AppInitialState} = {}) {
       } else if (selectedAsset) {
         setStatusLabel(`Downloading ${selectedAsset.name}...`);
         appendLog('info', `Fetching ${selectedAsset.name} via ESPHub release proxy...`);
-        const res = await fetch(
-          `/api/firmware/download?url=${encodeURIComponent(selectedAsset.downloadUrl)}`,
-        );
+        const expectedSha256 = selectedAsset.sha256 ?? null;
+        const query = new URLSearchParams({url: selectedAsset.downloadUrl});
+        if (expectedSha256) query.set('expectedSha256', expectedSha256);
+
+        const res = await fetch(`/api/firmware/download?${query.toString()}`);
         if (!res.ok) {
-          throw new Error(`Download failed (${res.status}). Upload a local .bin file instead.`);
+          let detail = `Download failed (${res.status}).`;
+          try {
+            const errJson = (await res.json()) as {error?: string};
+            if (errJson?.error) detail = errJson.error;
+          } catch {
+            // ignore JSON parse error on non-JSON failure body
+          }
+          throw new Error(`${detail} Flashing blocked.`);
         }
-        const buf = await res.arrayBuffer();
+
+        const contentLenHeader = res.headers.get('content-length');
+        const expectedLen =
+          contentLenHeader && Number.isFinite(Number(contentLenHeader))
+            ? Number(contentLenHeader)
+            : null;
+        const streamed = await readStreamWithSizeLimit(res.body, MAX_FIRMWARE_BYTES, expectedLen);
+        if (!streamed.ok) {
+          throw new Error(`${streamed.error} Flashing blocked.`);
+        }
+
+        setStatusLabel('Verifying firmware SHA-256 integrity...');
+        const integrity = await verifyFirmwareIntegrity({
+          bytes: streamed.bytes,
+          expectedSha256,
+          maxBytes: MAX_FIRMWARE_BYTES,
+          allowUnverified: true,
+        });
+        if (!integrity.ok) {
+          throw new Error(integrity.message);
+        }
+        if (integrity.verified) {
+          appendLog('ok', integrity.message);
+        } else {
+          appendLog('warn', integrity.message);
+        }
+
         const check = validateFlashOffset(selectedBoard.defaultOffset);
         segmentsToFlash.push({
           fileName: selectedAsset.name,
           address: check.ok ? check.address : 0,
-          data: new Uint8Array(buf),
+          data: streamed.bytes,
         });
-        appendLog('ok', `Downloaded ${buf.byteLength.toLocaleString()} bytes.`);
+        appendLog('ok', `Downloaded ${streamed.bytes.byteLength.toLocaleString()} bytes.`);
       } else {
         throw new Error('Select a GitHub release .bin or upload a local .bin file first.');
       }
@@ -1149,6 +1212,12 @@ export default function App({initial}: {initial?: AppInitialState} = {}) {
             onFlashFirmware={handleInstallFromHub}
             onUpdateGuide={handleUpdateRepoGuide}
             onBackToNetwork={() => setActiveView('select')}
+          />
+        )}
+
+        {activeView === 'studio' && (
+          <StudioWorkbenchView
+            onOpenFlashWorkbench={() => setActiveView('workbench')}
           />
         )}
 

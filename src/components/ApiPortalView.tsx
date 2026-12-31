@@ -44,7 +44,6 @@ export function ApiPortalView({
   const [authStatus, setAuthStatus] = useState<ApiAuthStatus | null>(null);
   const [sessionApiKey, setSessionApiKey] = useState('');
   const [freshKeyBanner, setFreshKeyBanner] = useState<string | null>(null);
-  const [customKeyInput, setCustomKeyInput] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -111,33 +110,6 @@ export function ApiPortalView({
       window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1600);
     } catch {
       // ignore clipboard errors
-    }
-  };
-
-  const handleClaimKey = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthBusy(true);
-    setAuthError(null);
-    try {
-      const payload = customKeyInput.trim() ? {apiKey: customKeyInput.trim()} : {};
-      const res = await fetch('/api/v1/auth/claim', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setAuthError(json.error || `Failed to create API key (${res.status}).`);
-        return;
-      }
-      setSessionApiKey(json.apiKey);
-      setFreshKeyBanner(json.apiKey);
-      setCustomKeyInput('');
-      setAuthStatus({configured: true, source: 'claimed', keyHint: json.keyHint});
-    } catch {
-      setAuthError('Unable to reach /api/v1/auth/claim.');
-    } finally {
-      setAuthBusy(false);
     }
   };
 
@@ -550,36 +522,18 @@ export function ApiPortalView({
                 )}
 
                 {authStatus?.source === 'none' && (
-                  <form onSubmit={handleClaimKey} className="mt-3 flex flex-col gap-2.5">
-                    <p className="font-mono text-[11px] leading-relaxed text-[#9ad5de]">
-                      Generate a write key to allow <code className="text-[#8df4ff]">POST</code> /{' '}
-                      <code className="text-[#8df4ff]">PATCH</code> /{' '}
-                      <code className="text-[#8df4ff]">DELETE</code> on{' '}
-                      <code className="text-[#8df4ff]">/api/v1/repos</code>. You can also set{' '}
-                      <code className="text-[#8df4ff]">ESPHUB_API_KEY</code> in Settings &rarr; Secrets.
+                  <div className="mt-3 flex flex-col gap-2 border border-[#ff7a3d]/35 bg-[#1b0d09]/70 p-3 font-mono text-[11px] leading-relaxed text-[#ffd4bf]">
+                    <p>
+                      Global admin access is managed exclusively via the server-side{' '}
+                      <code className="text-[#8df4ff]">ESPHUB_API_KEY</code> environment secret
+                      (anonymous key claiming is disabled).
                     </p>
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <label htmlFor="custom-api-key" className="sr-only">
-                        Optional custom API key
-                      </label>
-                      <input
-                        id="custom-api-key"
-                        type="password"
-                        value={customKeyInput}
-                        onChange={(e) => setCustomKeyInput(e.target.value)}
-                        placeholder="Optional custom key (min 16 chars) or leave blank"
-                        className="flex-1 border border-[#28e5f5]/35 bg-[#020a0d] px-3 py-2 font-mono text-xs text-[#e8fcff] placeholder-[#55929b] outline-none focus:border-[#28e5f5]"
-                      />
-                      <button
-                        type="submit"
-                        disabled={authBusy}
-                        className="chamfer-sm inline-flex items-center justify-center gap-1.5 border border-[#28e5f5] bg-[#28e5f5] px-4 py-2 font-display text-xs font-bold tracking-wider text-[#021217] hover:bg-[#8df4ff] disabled:opacity-50 cursor-pointer whitespace-nowrap"
-                      >
-                        <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{authBusy ? 'Creating…' : 'Generate API Key'}</span>
-                      </button>
-                    </div>
-                  </form>
+                    <p className="text-[#c5f6fc]">
+                      Own a firmware repository? Open its project page and click{' '}
+                      <strong className="text-[#8df4ff]">Claim Project</strong> to verify ownership
+                      via GitHub and receive a project-scoped owner token.
+                    </p>
+                  </div>
                 )}
 
                 {authStatus?.source === 'claimed' && (

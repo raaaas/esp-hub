@@ -1,0 +1,45 @@
+name: Bug Report
+description: Report a bug in ESPHub Studio, the Live Data Debugger, Datasheet Parser, or Web Serial Flasher.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Studio Editor / MicroPython Raw REPL
+        - Multi-Module Wiring / Pinouts
+        - Live Data Debugger
+        - Datasheet Parser
+        - Web Serial Flasher
+        - Projects / Replays / Games
+        - Firmware Network Hub
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: Browser, OS & ESP Chip
+      placeholder: e.g. Chrome 131 · macOS · ESP32-C3 SuperMini
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Attach module ...
+        3. Click ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true

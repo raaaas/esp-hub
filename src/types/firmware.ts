@@ -97,6 +97,14 @@ export interface FirmwareProject {
   hasMergedBin?: boolean;
   submissionId?: string;
   customDossier?: Partial<RepoDossier>;
+  ownership?: ProjectOwnershipStatus;
+}
+
+export interface ProjectOwnershipStatus {
+  claimed: boolean;
+  claimedAt?: string;
+  verifiedRepo?: string;
+  verifiedVia?: 'dotfile' | 'readme';
 }
 
 export interface ReleaseAsset {
@@ -104,6 +112,8 @@ export interface ReleaseAsset {
   size: number;
   downloadUrl: string;
   isBinary: boolean;
+  sha256?: string | null;
+  checksumSource?: 'github-digest' | 'checksum-file' | 'none';
 }
 
 export interface ReleaseMetadata {
@@ -116,6 +126,8 @@ export interface ReleaseMetadata {
   summary: string;
   assets: ReleaseAsset[];
   fetchedAt: string;
+  integrityNote?: string;
+  signedManifestUrl?: string | null;
 }
 
 export interface BinarySegment {
@@ -263,6 +275,7 @@ export interface RepoSubmission {
   createdAt: string;
   approvedAt?: string;
   dossier?: Partial<RepoDossier>;
+  ownership?: ProjectOwnershipStatus;
 }
 
 export interface GitHubInspectResult {
@@ -333,6 +346,7 @@ export interface ApiAuthStatus {
 export type AppView =
   | 'select'
   | 'repo'
+  | 'studio'
   | 'workbench'
   | 'emulator'
   | 'submit'

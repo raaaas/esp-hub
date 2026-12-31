@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Hardware Contribution Guide
+    url: https://github.com/raaaas/esp-hub/blob/main/hardware/README.md
+    about: Schema rules and templates for boards, RF/RFID modules, sensors, and relays
+  - name: General Contributing Guide
+    url: https://github.com/raaaas/esp-hub/blob/main/CONTRIBUTING.md
+    about: How to submit projects, code, tests, and pass CI automatically

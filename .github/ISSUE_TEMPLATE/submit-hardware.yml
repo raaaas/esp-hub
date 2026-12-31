@@ -1,0 +1,77 @@
+name: Submit Hardware (Board / Module / Sensor / Relay)
+description: Propose a datasheet-accurate ESP32 board, RF/RFID module, sensor, display, or relay for ESPHub Studio.
+title: "[Hardware] "
+labels: ["hardware", "submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for contributing verified hardware to **ESPHub Studio**!
+        Tip: You can generate ready-to-paste JSON via **Studio → Parts & Pinouts → Datasheet Parser → Copy GitHub JSON**.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Part type
+      options:
+        - board (ESP32 dev board)
+        - rf (RF / Sub-GHz / LoRa / 2.4GHz)
+        - rfid (RFID / NFC)
+        - sensor (I2C / SPI / 1-Wire / Analog)
+        - display (OLED / TFT / e-Paper)
+        - relay (Relay / Actuator)
+        - storage (microSD / Flash)
+        - other
+    validations:
+      required: true
+
+  - type: input
+    id: name
+    attributes:
+      label: Full part name & ID
+      placeholder: e.g. CC1101 433/868MHz Transceiver (cc1101-433)
+    validations:
+      required: true
+
+  - type: input
+    id: bus
+    attributes:
+      label: Primary bus & voltage
+      placeholder: e.g. SPI · 3.3V only (NOT 5V tolerant) · I2C addr 0x76
+    validations:
+      required: true
+
+  - type: input
+    id: datasheet_url
+    attributes:
+      label: Official HTTPS Datasheet URL
+      placeholder: https://...
+    validations:
+      required: true
+
+  - type: input
+    id: reference_url
+    attributes:
+      label: Official Wiring / Pinout Reference URL
+      placeholder: https://...
+    validations:
+      required: true
+
+  - type: textarea
+    id: json_spec
+    attributes:
+      label: Hardware JSON (from Datasheet Parser or template)
+      description: Paste the JSON spec matching hardware/templates/*.template.json
+      render: json
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety verification
+      options:
+        - label: Both reference URLs use https:// and are official/verified sources
+          required: true
+        - label: 3.3V-only chips, 5V logic outputs, and relay mains warnings are accurately marked
+          required: true

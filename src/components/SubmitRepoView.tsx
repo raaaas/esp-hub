@@ -13,9 +13,12 @@ import {
   Cpu,
   ExternalLink,
   GitPullRequest,
+  Image as ImageIcon,
   KeyRound,
   Loader2,
+  RefreshCw,
   Search,
+  Sparkles,
   Star,
 } from 'lucide-react';
 import {BAUD_RATES} from '../data/catalog';
@@ -36,6 +39,7 @@ import {
   type RepoRequestDraft,
 } from '../utils/hubUtils';
 import {parseBulletLines, parseStepLines, sanitizeCustomDossier} from '../utils/repoDocs';
+import type {AiInspectResult} from '../utils/aiRepoUtils';
 
 interface SubmitRepoViewProps {
   submissions: RepoSubmission[];
@@ -52,6 +56,7 @@ interface SubmitRepoViewProps {
     latestTag?: string;
     stars?: number;
     license?: string;
+    imageUrl?: string;
     submitterHandle: string;
     notes: string;
     approveImmediately?: boolean;
@@ -129,6 +134,9 @@ export function SubmitRepoView({
   const [inspecting, setInspecting] = useState(false);
   const [inspectError, setInspectError] = useState<string | null>(null);
   const [inspected, setInspected] = useState<GitHubInspectResult | null>(null);
+  const [aiResult, setAiResult] = useState<AiInspectResult | null>(null);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
+  const [regeneratingCover, setRegeneratingCover] = useState(false);
 
   const [queueTab, setQueueTab] = useState<'pending' | 'approved'>(() =>
     submissions.some((s) => s.status === 'approved') ? 'approved' : 'pending',
@@ -165,6 +173,7 @@ export function SubmitRepoView({
       }
       const data = json as GitHubInspectResult;
       setInspected(data);
+      setAiResult(null);
       setDraft((prev) => ({
         ...prev,
         repoInput: data.repo,
@@ -177,6 +186,100 @@ export function SubmitRepoView({
       setInspected(null);
     } finally {
       setInspecting(false);
+    }
+  };
+
+  const applyAiResultToForm = (data: AiInspectResult) => {
+    setInspected({
+      repo: data.repo,
+      repoUrl: data.repoUrl,
+      name: data.name,
+      description: data.description,
+      stars: data.stars,
+      forks: data.forks,
+      license: data.license,
+      topics: data.topics,
+      updatedAt: data.updatedAt,
+      homepageUrl: data.homepageUrl,
+      latestTag: data.latestTag,
+      binAssets: data.binAssets,
+      hasMergedBin: data.hasMergedBin,
+      detectedChips: data.detectedChips,
+    });
+    setAiResult(data);
+    setCoverImageUrl(data.imageUrl);
+    setDraft((prev) => ({
+      ...prev,
+      repoInput: data.repo,
+      name: data.name,
+      tagline: data.tagline,
+      category: data.category,
+      chips: data.chips.length > 0 ? data.chips : prev.chips,
+      defaultOffset: data.defaultOffset || prev.defaultOffset,
+      defaultBaud: data.defaultBaud || prev.defaultBaud,
+      notes: data.notes || prev.notes,
+    }));
+    const d = data.dossier;
+    if (d) {
+      setGuide({
+        plainSummary: d.plainSummary ?? '',
+        oneLineNot: d.oneLineNot ?? '',
+        isLines: Array.isArray(d.isList) ? d.isList.join('\n') : '',
+        isNotLines: Array.isArray(d.isNotList) ? d.isNotList.join('\n') : '',
+        needsExtraHardware: d.needsExtraHardware ?? '',
+        howItWorksLines: Array.isArray(d.howItWorks)
+          ? d.howItWorks.map((s) => `${s.title}: ${s.detail}`).join('\n')
+          : '',
+        bestForLines: Array.isArray(d.bestFor) ? d.bestFor.join('\n') : '',
+        skipIfLines: Array.isArray(d.skipIf) ? d.skipIf.join('\n') : '',
+        legalOrSafetyNote: d.legalOrSafetyNote ?? '',
+      });
+      if (d.howItWorks?.length || d.bestFor?.length || d.skipIf?.length || d.legalOrSafetyNote) {
+        setShowMoreGuide(true);
+      }
+    }
+    setErrors({});
+  };
+
+  const handleAiInspect = async (forceGenerateCover = false) => {
+    const slug = parseGitHubRepoInput(draft.repoInput);
+    if (!slug) {
+      setInspectError('Enter a valid GitHub URL or owner/repo first (e.g. Aircoookie/WLED).');
+      return;
+    }
+    const key = ownerApiKey.trim();
+    if (!key) {
+      setInspectError('Enter your owner API key to use A.I repo auto-populate.');
+      return;
+    }
+
+    if (forceGenerateCover) setRegeneratingCover(true);
+    else setInspecting(true);
+    setInspectError(null);
+    setSubmitSuccess(null);
+
+    try {
+      const res = await fetch('/api/hub/ai-inspect', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${key}`,
+        },
+        body: JSON.stringify({repo: slug, forceGenerateCover}),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setInspectError(
+          (json as {error?: string}).error || `AI inspect failed (${res.status}).`,
+        );
+        return;
+      }
+      applyAiResultToForm(json as AiInspectResult);
+    } catch {
+      setInspectError('Unable to reach the server for AI repo analysis right now.');
+    } finally {
+      setInspecting(false);
+      setRegeneratingCover(false);
     }
   };
 
@@ -240,6 +343,7 @@ export function SubmitRepoView({
       latestTag: inspected?.latestTag ?? undefined,
       stars: inspected?.stars,
       license: inspected?.license ?? undefined,
+      imageUrl: coverImageUrl ?? undefined,
       submitterHandle: draft.submitterHandle.trim() || '@community',
       notes: draft.notes.trim(),
       approveImmediately: publishImmediately,
@@ -264,6 +368,8 @@ export function SubmitRepoView({
     setGuide(INITIAL_GUIDE);
     setShowMoreGuide(false);
     setInspected(null);
+    setAiResult(null);
+    setCoverImageUrl(null);
     setErrors({});
   };
 
@@ -364,25 +470,49 @@ export function SubmitRepoView({
                   />
                   <button
                     type="button"
-                    onClick={handleInspect}
-                    disabled={inspecting}
-                    className="chamfer-sm inline-flex items-center justify-center gap-1.5 border border-[#28e5f5]/65 bg-[#08262e] px-4 py-2 font-mono text-xs font-semibold text-[#8df4ff] transition-colors hover:border-[#28e5f5] hover:bg-[#0d3540] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    onClick={hasOwnerKey ? () => handleAiInspect(false) : handleInspect}
+                    disabled={inspecting || regeneratingCover}
+                    aria-label={
+                      hasOwnerKey
+                        ? 'Analyze repo with A.I and auto-populate project, cover, and hardware'
+                        : 'Inspect GitHub repository metadata'
+                    }
+                    className={`chamfer-sm inline-flex items-center justify-center gap-1.5 px-4 py-2 font-mono text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap border ${
+                      hasOwnerKey
+                        ? 'border-[#fbbf24] bg-[#2a1f05] text-[#fde68a] shadow-[0_0_16px_rgba(251,191,36,0.2)] hover:bg-[#fbbf24] hover:text-[#161002]'
+                        : 'border-[#28e5f5]/65 bg-[#08262e] text-[#8df4ff] hover:border-[#28e5f5] hover:bg-[#0d3540]'
+                    }`}
                   >
                     {inspecting ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : hasOwnerKey ? (
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
                       <Search className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    <span>{inspecting ? 'Inspecting…' : 'Inspect'}</span>
+                    <span>
+                      {inspecting
+                        ? hasOwnerKey
+                          ? 'Generating…'
+                          : 'Inspecting…'
+                        : hasOwnerKey
+                          ? 'A.I'
+                          : 'Inspect'}
+                    </span>
                   </button>
                 </div>
+                {hasOwnerKey && (
+                  <p className="font-mono text-[10px] text-[#fcd34d]/90">
+                    Owner A.I active — reads the repo, populates all fields &amp; guide, creates a cover image if needed, and generates missing ESP boards or sensor modules.
+                  </p>
+                )}
                 {errors.repoInput && (
                   <p className="font-mono text-[11px] text-[#ff7a77]" role="alert">
                     {errors.repoInput}
                   </p>
                 )}
                 {inspectError && (
-                  <p className="flex items-start gap-1.5 font-mono text-[11px] text-[#fbbf24]">
+                  <p className="flex items-start gap-1.5 font-mono text-[11px] text-[#fbbf24]" role="alert">
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{inspectError}</span>
                   </p>
@@ -397,6 +527,97 @@ export function SubmitRepoView({
                     <span className="text-[#4ade80]">
                       {inspected.hasMergedBin ? 'Ready .bin' : 'No .bin'}
                     </span>
+                  </div>
+                )}
+                {aiResult && (
+                  <div className="flex flex-col gap-2.5 border border-[#fbbf24]/45 bg-[#120f04]/90 p-3 font-mono text-[11px] text-[#fef3c7]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#fde68a]">
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{aiResult.summaryNote}</span>
+                      </span>
+                      <span className="text-[10px] text-[#d6b96c]">{aiResult.aiModel}</span>
+                    </div>
+
+                    {coverImageUrl && (
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="relative h-24 w-full shrink-0 overflow-hidden border border-[#28e5f5]/40 bg-[#020c10] sm:w-44">
+                          <img
+                            src={coverImageUrl}
+                            alt={`${aiResult.name} cover preview`}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="flex flex-1 flex-col gap-1.5">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[#9ad5de]">
+                            <ImageIcon className="h-3 w-3 text-[#28e5f5]" aria-hidden="true" />
+                            <span>
+                              {aiResult.coverSource === 'generated'
+                                ? 'Generated schematic cover saved'
+                                : 'Cover image found in README'}
+                            </span>
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleAiInspect(true)}
+                              disabled={regeneratingCover || inspecting}
+                              className="inline-flex items-center gap-1 border border-[#fbbf24]/50 bg-[#2a1f05] px-2.5 py-1 text-[10px] text-[#fde68a] hover:bg-[#fbbf24] hover:text-[#161002] disabled:opacity-50 cursor-pointer"
+                            >
+                              <RefreshCw
+                                className={`h-3 w-3 ${regeneratingCover ? 'animate-spin' : ''}`}
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {aiResult.coverSource === 'generated'
+                                  ? 'Regenerate Cover'
+                                  : 'Generate Custom Cover'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCoverImageUrl(null)}
+                              className="border border-[#28e5f5]/25 bg-[#020a0d] px-2.5 py-1 text-[10px] text-[#9ad5de] hover:text-white cursor-pointer"
+                            >
+                              Remove Cover
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {(aiResult.createdBoards.length > 0 || aiResult.createdModules.length > 0) && (
+                      <div className="flex flex-col gap-1.5 border-t border-[#fbbf24]/25 pt-2">
+                        <span className="text-[10px] uppercase tracking-wider text-[#86efac]">
+                          Auto-created in Studio hardware library:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {aiResult.createdBoards.map((b) => (
+                            <span
+                              key={b.id}
+                              className="border border-[#28e5f5]/50 bg-[#062027] px-2 py-0.5 text-[10px] text-[#8df4ff]"
+                            >
+                              Board: {b.name} ({b.chip.toUpperCase()}, {b.leftPins.length + b.rightPins.length} pins)
+                            </span>
+                          ))}
+                          {aiResult.createdModules.map((m) => (
+                            <span
+                              key={m.id}
+                              className="border border-[#4ade80]/50 bg-[#072115] px-2 py-0.5 text-[10px] text-[#86efac]"
+                            >
+                              {m.kind.toUpperCase()}: {m.name} ({m.bus}, {m.pins.length} pins)
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {aiResult.matchedExistingHardware.length > 0 && (
+                      <p className="text-[10px] text-[#9ad5de]">
+                        Matched existing hardware: {aiResult.matchedExistingHardware.join(', ')}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

@@ -149,6 +149,11 @@ export function getMetaForView(
   if (view === 'repo') return getRepoMeta(firmware, dossier, latestTag);
   if (view === 'select') return getHomeMeta();
   const map: Record<Exclude<AppView, 'select' | 'repo'>, {title: string; description: string}> = {
+    studio: {
+      title: 'Studio — MicroPython Editor, Replays & Games | ESPHub',
+      description:
+        'Write MicroPython or Arduino C++ for ESP32-C3, click virtual parts, run via raw REPL, share compressed links, verify replays, and play Signal City.',
+    },
     workbench: {
       title: 'Flash Workbench — Web Serial ESP32 Flasher | ESPHub',
       description:

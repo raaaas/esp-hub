@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "kind": "relay",
+  "id": "relay-2ch-5v",
+  "name": "2-Channel 5V Relay Module",
+  "shortName": "5V Relay 2-Ch",
+  "chipset": "SRD-05VDC-SL-C x2",
+  "operatingVoltage": "5V coil",
+  "logicVoltage": "3.3V / 5V trigger",
+  "requiresFiveVoltSupply": true,
+  "fiveVoltTolerant": true,
+  "bus": "GPIO",
+  "currentMa": "140–180 mA both ON",
+  "datasheetUrl": "https://www.circuitbasics.com/wp-content/uploads/2015/11/SRD-05VDC-SL-C-Datasheet.pdf",
+  "referenceUrl": "https://randomnerdtutorials.com/esp32-relay-module-ac-web-server/",
+  "description": "Dual optocoupled relay module to switch two independent loads.",
+  "warnings": [
+    "MAINS SAFETY: Isolate high-voltage AC lines completely inside an insulated enclosure.",
+    "Triggers are typically active-LOW."
+  ],
+  "pins": [
+    { "num": 1, "name": "VCC", "roles": ["power"], "voltage": "5V" },
+    { "num": 2, "name": "GND", "roles": ["ground"], "voltage": "0V" },
+    { "num": 3, "name": "IN1", "roles": ["control", "gpio"], "activeLow": true, "voltage": "3.3V" },
+    { "num": 4, "name": "IN2", "roles": ["control", "gpio"], "activeLow": true, "voltage": "3.3V" }
+  ],
+  "libraryHint": "machine.Pin (built-in)"
+}

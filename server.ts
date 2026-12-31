@@ -27,6 +27,53 @@ import {
 } from './src/utils/apiUtils';
 import {sanitizeCustomDossier} from './src/utils/repoDocs';
 import type {RepoDossier} from './src/types/firmware';
+import {openStudioDb} from './src/server/studioDb';
+import {STARTER_PROJECTS, buildProjectFolderFiles} from './src/utils/projectFormat';
+import {GAME_LEVELS, runAndGradeGame, runSignalCityPair} from './src/utils/games';
+import {
+  BUILTIN_BOARDS,
+  BUILTIN_MODULES,
+  HARDWARE_TEMPLATES,
+  buildHardwareGitHubPath,
+  sanitizeHardwareSpec,
+  type AnyHardwareSpec,
+  type BoardSpec,
+  type HardwareKind,
+  type ModuleSpec,
+} from './src/utils/hardwareCatalog';
+import {parseDatasheetText} from './src/utils/datasheetParser';
+import {fetchAndExtractDatasheetText} from './src/server/datasheetFetch';
+import {
+  createChallengeRecord,
+  formatReadmeComment,
+  formatVerifyDirective,
+  generateProjectOwnerToken,
+  hashProjectOwnerToken,
+  sanitizeSubmissionForPublic,
+  toPublicOwnership,
+  validateChallengeBinding,
+  verifyProjectOwnerToken,
+  VERIFY_FILE_PATH,
+  type ClaimChallengeRecord,
+  type ProjectOwnerAuthStore,
+} from './src/utils/ownershipUtils';
+import {verifyGitHubRepositoryOwnership, type FetchLike} from './src/server/githubVerify';
+import {
+  computeSha256Hex,
+  MAX_CHECKSUM_FILE_BYTES,
+  MAX_FIRMWARE_BYTES,
+  normalizeSha256,
+  parseChecksumsFile,
+  parseSingleAssetChecksum,
+  readStreamWithSizeLimit,
+} from './src/utils/integrityUtils';
+import {createRateLimiter, RATE_LIMIT_RULES, type RateLimitRule} from './src/server/rateLimiter';
+import {securityHeadersMiddleware} from './src/server/securityHeaders';
+import {sanitizeImageUrl} from './src/utils/aiRepoUtils';
+import {
+  runAiRepoInspection,
+  type RunAiRepoInspectionParams,
+} from './src/server/aiRepoInspector';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -92,6 +139,22 @@ interface HubStore {
   githubStats: Record<string, GitHubRepoStats>;
   analytics: AnalyticsStore;
   apiAuth: ApiAuthStore | null;
+  projectOwnership: Record<string, ProjectOwnerAuthStore>;
+  claimChallenges: Record<string, ClaimChallengeRecord>;
+}
+
+export interface CreateAppOptions {
+  dataDir?: string;
+  skipVite?: boolean;
+  isProd?: boolean;
+  fetchImpl?: FetchLike;
+  envApiKeyOverride?: string;
+  rateLimits?: Partial<Record<keyof typeof RATE_LIMIT_RULES, RateLimitRule>>;
+  cspMode?: 'report-only' | 'enforce';
+  hstsIncludeSubdomains?: boolean;
+  frameAncestors?: string;
+  disableGithubStoreSync?: boolean;
+  aiGenerateJsonOverride?: RunAiRepoInspectionParams['generateJsonImpl'];
 }
 
 const DEFAULT_SUBMISSIONS: StoredSubmission[] = [
@@ -250,19 +313,68 @@ function normalizeHubStore(raw: Partial<HubStore>): HubStore {
         }
       : null;
   const githubStats = normalizeGithubStatsMap(raw.githubStats);
+  const projectOwnership: Record<string, ProjectOwnerAuthStore> = {};
+  if (raw.projectOwnership && typeof raw.projectOwnership === 'object') {
+    for (const [key, val] of Object.entries(raw.projectOwnership)) {
+      if (
+        val &&
+        typeof val === 'object' &&
+        typeof val.salt === 'string' &&
+        typeof val.hash === 'string' &&
+        typeof val.verifiedRepo === 'string'
+      ) {
+        projectOwnership[key] = {
+          salt: val.salt,
+          hash: val.hash,
+          tokenHint: typeof val.tokenHint === 'string' ? val.tokenHint : '****',
+          claimedAt: typeof val.claimedAt === 'string' ? val.claimedAt : new Date().toISOString(),
+          verifiedRepo: val.verifiedRepo,
+          verifiedVia: val.verifiedVia === 'readme' ? 'readme' : 'dotfile',
+        };
+      }
+    }
+  }
+  const claimChallenges: Record<string, ClaimChallengeRecord> = {};
+  const nowMs = Date.now();
+  if (raw.claimChallenges && typeof raw.claimChallenges === 'object') {
+    for (const [key, val] of Object.entries(raw.claimChallenges)) {
+      if (
+        val &&
+        typeof val === 'object' &&
+        typeof val.id === 'string' &&
+        typeof val.projectId === 'string' &&
+        typeof val.repo === 'string' &&
+        typeof val.challenge === 'string' &&
+        typeof val.expiresAt === 'string' &&
+        !val.usedAt &&
+        Date.parse(val.expiresAt) > nowMs
+      ) {
+        claimChallenges[key] = {
+          id: val.id,
+          projectId: val.projectId,
+          repo: val.repo,
+          challenge: val.challenge,
+          createdAt: typeof val.createdAt === 'string' ? val.createdAt : new Date().toISOString(),
+          expiresAt: val.expiresAt,
+        };
+      }
+    }
+  }
   return {
     repoStats: raw.repoStats && typeof raw.repoStats === 'object' ? raw.repoStats : {},
     submissions: Array.isArray(raw.submissions) ? raw.submissions : [...DEFAULT_SUBMISSIONS],
     githubStats,
     analytics: normalizeAnalyticsStore(raw.analytics),
     apiAuth,
+    projectOwnership,
+    claimChallenges,
   };
 }
 
-function loadHubStore(): HubStore {
+function loadHubStore(storePath = STORE_PATH): HubStore {
   try {
-    if (fs.existsSync(STORE_PATH)) {
-      const raw = JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8')) as Partial<HubStore>;
+    if (fs.existsSync(storePath)) {
+      const raw = JSON.parse(fs.readFileSync(storePath, 'utf-8')) as Partial<HubStore>;
       return normalizeHubStore(raw);
     }
   } catch (err) {
@@ -274,17 +386,19 @@ function loadHubStore(): HubStore {
     githubStats: {},
     analytics: createEmptyAnalyticsStore(),
     apiAuth: null,
+    projectOwnership: {},
+    claimChallenges: {},
   };
 }
 
-function writeLocalHubStore(store: HubStore): void {
+function writeLocalHubStore(store: HubStore, dataDir = DATA_DIR, storePath = STORE_PATH): void {
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, {recursive: true});
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, {recursive: true});
     }
-    const tmpPath = `${STORE_PATH}.tmp`;
+    const tmpPath = `${storePath}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
-    fs.renameSync(tmpPath, STORE_PATH);
+    fs.renameSync(tmpPath, storePath);
   } catch (err) {
     console.warn('Could not persist hub store:', err);
   }
@@ -304,7 +418,9 @@ async function pushRemoteHubStore(store: HubStore): Promise<void> {
   }
   githubSyncInFlight = true;
   try {
-    const content = Buffer.from(JSON.stringify(store, null, 2), 'utf-8').toString('base64');
+    // Never mirror pending plaintext ownership verification challenges to a remote GitHub repo.
+    const {claimChallenges: _omitChallenges, ...syncPayload} = store;
+    const content = Buffer.from(JSON.stringify(syncPayload, null, 2), 'utf-8').toString('base64');
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const metaRes = await fetch(
         `https://api.github.com/repos/${GITHUB_STORE_REPO}/contents/${GITHUB_STORE_PATH}?ref=${encodeURIComponent(GITHUB_STORE_BRANCH)}`,
@@ -345,7 +461,7 @@ async function pushRemoteHubStore(store: HubStore): Promise<void> {
       );
       if (putRes.ok) {
         lastGithubSyncAt = Date.now();
-        lastSyncedSnapshot = JSON.stringify(store);
+        lastSyncedSnapshot = JSON.stringify({...store, claimChallenges: {}});
         return;
       }
       if ((putRes.status === 409 || putRes.status === 422) && attempt === 0) continue;
@@ -366,7 +482,7 @@ async function pushRemoteHubStore(store: HubStore): Promise<void> {
 
 function scheduleRemoteHubStoreSync(store: HubStore): void {
   if (!GITHUB_STORE_ENABLED) return;
-  if (JSON.stringify(store) === lastSyncedSnapshot) return;
+  if (JSON.stringify({...store, claimChallenges: {}}) === lastSyncedSnapshot) return;
   latestStoreForSync = store;
   if (githubSyncTimer) clearTimeout(githubSyncTimer);
   const delay = Math.max(1500, 8000 - (Date.now() - lastGithubSyncAt));
@@ -473,12 +589,13 @@ function isAllowedDownloadUrl(rawUrl: string): URL | null {
   }
 }
 
-async function fetchGitHubRelease(repo: string, id: string) {
-  const apiRes = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+async function fetchGitHubRelease(repo: string, id: string, fetchImpl: FetchLike = fetch) {
+  const apiRes = await fetchImpl(`https://api.github.com/repos/${repo}/releases/latest`, {
     headers: {
       Accept: 'application/vnd.github+json',
       'User-Agent': 'ESPHub-WebSerial-Flasher',
     },
+    redirect: 'error',
     signal: AbortSignal.timeout(7000),
   });
 
@@ -505,18 +622,69 @@ async function fetchGitHubRelease(repo: string, id: string) {
       size: number;
       browser_download_url: string;
       content_type: string;
+      digest?: string | null;
     }>;
   };
 
-  const binAssets = (data.assets ?? [])
+  const allAssets = data.assets ?? [];
+
+  // Best-effort lookup of release checksum files (SHA256SUMS / *.sha256)
+  const checksumMap: Record<string, string> = {};
+  const checksumCandidates = allAssets
+    .filter(
+      (a) =>
+        a.size > 0 &&
+        a.size <= MAX_CHECKSUM_FILE_BYTES &&
+        (/^(sha256sums|checksums)(\.txt)?$/i.test(a.name) || /\.sha256(sum)?$/i.test(a.name)),
+    )
+    .slice(0, 6);
+
+  for (const csAsset of checksumCandidates) {
+    const parsedUrl = isAllowedDownloadUrl(csAsset.browser_download_url);
+    if (!parsedUrl) continue;
+    try {
+      const csRes = await fetchSafeGitHubDownload(parsedUrl, MAX_CHECKSUM_FILE_BYTES, fetchImpl);
+      if (!csRes.ok) continue;
+      const text = new TextDecoder().decode(csRes.bytes);
+      const parsed = parseChecksumsFile(text);
+      for (const [k, v] of Object.entries(parsed)) {
+        checksumMap[k] = v;
+      }
+      if (/\.sha256(sum)?$/i.test(csAsset.name) && Object.keys(parsed).length === 0) {
+        const baseName = csAsset.name.replace(/\.sha256(sum)?$/i, '').toLowerCase();
+        const single = parseSingleAssetChecksum(text, baseName);
+        if (single && baseName) checksumMap[baseName] = single;
+      }
+    } catch {
+      // Ignore unreachable checksum asset; asset stays explicitly marked unverified
+    }
+  }
+
+  const signedManifestAsset = allAssets.find((a) =>
+    /^esphub-manifest\.sig\.json$/i.test(a.name),
+  );
+
+  const binAssets = allAssets
     .filter((asset) => /\.(bin|zip)$/i.test(asset.name))
     .slice(0, 60)
-    .map((asset) => ({
-      name: asset.name,
-      size: asset.size,
-      downloadUrl: asset.browser_download_url,
-      isBinary: /\.bin$/i.test(asset.name),
-    }));
+    .map((asset) => {
+      const githubDigest = normalizeSha256(asset.digest);
+      const fileDigest = checksumMap[asset.name.toLowerCase()] ?? null;
+      const sha256 = githubDigest ?? fileDigest;
+      const checksumSource: 'github-digest' | 'checksum-file' | 'none' = githubDigest
+        ? 'github-digest'
+        : fileDigest
+          ? 'checksum-file'
+          : 'none';
+      return {
+        name: asset.name,
+        size: asset.size,
+        downloadUrl: asset.browser_download_url,
+        isBinary: /\.bin$/i.test(asset.name),
+        sha256,
+        checksumSource,
+      };
+    });
 
   const payload = {
     id,
@@ -528,9 +696,125 @@ async function fetchGitHubRelease(repo: string, id: string) {
     summary: (data.body ?? '').slice(0, 360),
     assets: binAssets,
     fetchedAt: new Date().toISOString(),
+    signedManifestUrl: signedManifestAsset?.browser_download_url ?? null,
+    integrityNote:
+      'SHA-256 verifies downloaded byte integrity against release metadata; it does not cryptographically authenticate the publisher unless a signed manifest is also verified.',
   };
 
   return {ok: true as const, payload};
+}
+
+/**
+ * Fetches an allowlisted HTTPS GitHub download URL with manual hop-by-hop redirect
+ * host validation (SSRF defense) and streaming byte limit enforcement.
+ */
+async function fetchSafeGitHubDownload(
+  initialUrl: URL,
+  maxBytes: number,
+  fetchImpl: FetchLike = fetch,
+): Promise<
+  | {ok: true; bytes: Uint8Array; finalUrl: string; contentLength: number | null}
+  | {ok: false; status: number; error: string}
+> {
+  let currentUrl = initialUrl;
+  const maxRedirects = 3;
+
+  for (let hop = 0; hop <= maxRedirects; hop += 1) {
+    if (currentUrl.protocol !== 'https:' || !ALLOWED_DOWNLOAD_HOSTS.has(currentUrl.hostname)) {
+      return {ok: false, status: 403, error: 'Disallowed download host.'};
+    }
+
+    const res = await fetchImpl(currentUrl.toString(), {
+      headers: {'User-Agent': 'ESPHub-WebSerial-Flasher'},
+      redirect: 'manual',
+      signal: AbortSignal.timeout(25000),
+    });
+
+    if (res.status >= 300 && res.status < 400) {
+      if (hop === maxRedirects) {
+        return {ok: false, status: 502, error: 'Too many redirects while downloading firmware.'};
+      }
+      const location = res.headers.get('location');
+      if (!location) {
+        return {ok: false, status: 502, error: 'Redirect missing location header.'};
+      }
+      let nextUrl: URL;
+      try {
+        nextUrl = new URL(location, currentUrl);
+      } catch {
+        return {ok: false, status: 403, error: 'Invalid redirect URL.'};
+      }
+      if (nextUrl.protocol !== 'https:' || !ALLOWED_DOWNLOAD_HOSTS.has(nextUrl.hostname)) {
+        return {ok: false, status: 403, error: 'Unexpected redirect host.'};
+      }
+      currentUrl = nextUrl;
+      continue;
+    }
+
+    if (!res.ok) {
+      return {ok: false, status: res.status, error: `Download failed (${res.status})`};
+    }
+
+    const declaredRaw = res.headers.get('content-length');
+    const declaredLen = declaredRaw !== null ? Number(declaredRaw) : null;
+    if (declaredLen !== null && Number.isFinite(declaredLen) && declaredLen > maxBytes) {
+      return {
+        ok: false,
+        status: 413,
+        error: `Firmware binary exceeds ${Math.round(maxBytes / (1024 * 1024))} MB safety limit`,
+      };
+    }
+
+    const expectedLen =
+      declaredLen !== null && Number.isFinite(declaredLen) && declaredLen > 0
+        ? declaredLen
+        : null;
+
+    if (res.body) {
+      const streamRes = await readStreamWithSizeLimit(res.body, maxBytes, expectedLen);
+      if (!streamRes.ok) {
+        return {
+          ok: false,
+          status: streamRes.code === 'too_large' ? 413 : 502,
+          error: streamRes.error,
+        };
+      }
+      return {
+        ok: true,
+        bytes: streamRes.bytes,
+        finalUrl: currentUrl.toString(),
+        contentLength: streamRes.bytes.byteLength,
+      };
+    }
+
+    // Fallback when a mock Response provides arrayBuffer() without a ReadableStream body
+    const rawBuf = new Uint8Array(await res.arrayBuffer());
+    if (rawBuf.byteLength === 0) {
+      return {ok: false, status: 502, error: 'Downloaded firmware file is empty.'};
+    }
+    if (rawBuf.byteLength > maxBytes) {
+      return {
+        ok: false,
+        status: 413,
+        error: `Firmware binary exceeds ${Math.round(maxBytes / (1024 * 1024))} MB safety limit`,
+      };
+    }
+    if (expectedLen !== null && rawBuf.byteLength !== expectedLen) {
+      return {
+        ok: false,
+        status: 502,
+        error: `Incomplete download: received ${rawBuf.byteLength} bytes, expected ${expectedLen} bytes.`,
+      };
+    }
+    return {
+      ok: true,
+      bytes: rawBuf,
+      finalUrl: currentUrl.toString(),
+      contentLength: rawBuf.byteLength,
+    };
+  }
+
+  return {ok: false, status: 502, error: 'Download redirect limit reached.'};
 }
 
 function compressionMiddleware() {
@@ -630,23 +914,46 @@ function compressionMiddleware() {
   };
 }
 
-async function createApp() {
+export async function createApp(options: CreateAppOptions = {}) {
+  const dataDir = options.dataDir ?? DATA_DIR;
+  const storePath = path.join(dataDir, 'hub-store.json');
+  const fetchImpl: FetchLike = options.fetchImpl ?? fetch;
+  const isProd = options.isProd ?? process.env.NODE_ENV === 'production';
+  const limits = {...RATE_LIMIT_RULES, ...(options.rateLimits ?? {})};
+  const rateLimiter = createRateLimiter();
+  const githubSyncEnabled = !options.disableGithubStoreSync && GITHUB_STORE_ENABLED;
+
+  const getLocalEnvApiKey = (): string =>
+    options.envApiKeyOverride !== undefined
+      ? options.envApiKeyOverride.trim()
+      : getEnvApiKey();
+
+  const persistStore = (store: HubStore): void => {
+    writeLocalHubStore(store, dataDir, storePath);
+    if (!options.disableGithubStoreSync) {
+      scheduleRemoteHubStoreSync(store);
+    }
+  };
+
   const app = express();
   app.disable('x-powered-by');
   app.use(compressionMiddleware());
-  app.use((_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    next();
-  });
+  app.use(
+    securityHeadersMiddleware({
+      isProd,
+      cspMode: options.cspMode,
+      hstsIncludeSubdomains: options.hstsIncludeSubdomains,
+      frameAncestors: options.frameAncestors,
+    }),
+  );
   app.use(express.json({limit: '128kb'}));
-  const isProd = process.env.NODE_ENV === 'production';
-  let hubStore = loadHubStore();
-  if (GITHUB_STORE_ENABLED) {
+
+  let hubStore = loadHubStore(storePath);
+  if (githubSyncEnabled) {
     const remoteStore = await fetchRemoteHubStore();
     if (remoteStore) {
       hubStore = remoteStore;
-      writeLocalHubStore(hubStore);
+      writeLocalHubStore(hubStore, dataDir, storePath);
     }
   }
 
@@ -665,12 +972,22 @@ async function createApp() {
     return out;
   }
 
-  function getEnrichedSubmissions(): StoredSubmission[] {
+  function getEnrichedSubmissions() {
     const images = loadCommunityImages();
     return hubStore.submissions.map((item) => {
-      if (item.imageUrl) return item;
-      const imageUrl = images[item.repo.toLowerCase()];
-      return imageUrl ? {...item, imageUrl} : item;
+      const enriched = item.imageUrl
+        ? item
+        : images[item.repo.toLowerCase()]
+          ? {...item, imageUrl: images[item.repo.toLowerCase()]}
+          : item;
+      const ownerRecord =
+        hubStore.projectOwnership[enriched.id] ??
+        hubStore.projectOwnership[slugifyRepoId(enriched.repo)] ??
+        null;
+      return sanitizeSubmissionForPublic(
+        enriched as unknown as Record<string, unknown>,
+        ownerRecord,
+      ) as unknown as StoredSubmission;
     });
   }
 
@@ -686,10 +1003,53 @@ async function createApp() {
     return approved ? approved.repo : null;
   }
 
-  const trackRateMap = new Map<string, {count: number; resetAt: number}>();
+  function resolveProjectForClaim(idOrSlug: string): {
+    projectId: string;
+    repo: string;
+    submission?: StoredSubmission;
+  } | null {
+    const trimmed = idOrSlug.trim();
+    const low = trimmed.toLowerCase();
+    if (REPO_ALLOWLIST[low]) {
+      return {projectId: low, repo: REPO_ALLOWLIST[low]};
+    }
+    const sub = hubStore.submissions.find(
+      (item) =>
+        item.id.toLowerCase() === low ||
+        slugifyRepoId(item.repo) === low ||
+        item.repo.toLowerCase() === low,
+    );
+    if (sub) {
+      return {projectId: sub.id, repo: sub.repo, submission: sub};
+    }
+    return null;
+  }
+
+  function getProjectOwnershipRecord(projectId: string, repo?: string): ProjectOwnerAuthStore | null {
+    if (hubStore.projectOwnership[projectId]) return hubStore.projectOwnership[projectId];
+    if (repo) {
+      const slugId = slugifyRepoId(repo);
+      if (hubStore.projectOwnership[slugId]) return hubStore.projectOwnership[slugId];
+    }
+    return null;
+  }
+
+  function requestHasValidProjectOwnerToken(
+    req: Request,
+    projectId: string,
+    repo?: string,
+  ): boolean {
+    const candidate = extractApiKeyFromHeaders(
+      req.header('authorization'),
+      req.header('x-api-key'),
+    );
+    if (!candidate) return false;
+    const stored = getProjectOwnershipRecord(projectId, repo);
+    return verifyProjectOwnerToken(candidate, stored);
+  }
 
   function getAuthSource(): {configured: boolean; source: 'env' | 'claimed' | 'none'; keyHint: string | null} {
-    const envKey = getEnvApiKey();
+    const envKey = getLocalEnvApiKey();
     if (envKey) {
       return {configured: true, source: 'env', keyHint: makeApiKeyHint(envKey)};
     }
@@ -706,20 +1066,20 @@ async function createApp() {
       req.header('authorization'),
       req.header('x-api-key'),
     );
-    return verifyApiKey(candidate, getEnvApiKey(), hubStore.apiAuth);
+    return verifyApiKey(candidate, getLocalEnvApiKey(), hubStore.apiAuth);
   }
 
   function requireApiKey(req: Request, res: Response, next: NextFunction): void {
     const authStatus = getAuthSource();
     if (!authStatus.configured) {
       res.status(503).json({
-        error: 'API key is not configured yet. Generate a key in the API tab or set ESPHUB_API_KEY in Secrets.',
+        error: 'Global admin key is not configured. Set ESPHUB_API_KEY in server environment secrets.',
       });
       return;
     }
     if (!requestHasValidApiKey(req)) {
       res.status(401).json({
-        error: 'Invalid or missing API key. Pass Authorization: Bearer <key> or X-API-Key: <key>.',
+        error: 'Global admin API key required. Project-owner tokens cannot access global admin endpoints.',
       });
       return;
     }
@@ -970,34 +1330,18 @@ async function createApp() {
     res.json(getAuthSource());
   });
 
-  app.post('/api/v1/auth/claim', (req, res) => {
-    const envKey = getEnvApiKey();
-    if (envKey) {
-      res.status(409).json({error: 'API key is already managed by the ESPHUB_API_KEY environment secret.'});
-      return;
-    }
-    if (hubStore.apiAuth) {
-      res.status(409).json({error: 'An API key has already been claimed. Use Rotate with the current key.'});
-      return;
-    }
-    const customRaw = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
-    if (customRaw && customRaw.length < 16) {
-      res.status(400).json({error: 'Custom API key must be at least 16 characters.'});
-      return;
-    }
-    const plainKey = customRaw || generateApiKey();
-    hubStore.apiAuth = hashApiKey(plainKey);
-    saveHubStore(hubStore);
-    res.status(201).json({
-      apiKey: plainKey,
-      keyHint: hubStore.apiAuth.keyHint,
-      source: 'claimed',
-      message: 'Save this key now — only its hash is stored on the server.',
+  // Insecure anonymous global admin claiming is permanently disabled.
+  // Global admin credentials must be configured server-side via ESPHUB_API_KEY.
+  // Individual project owners verify ownership via GitHub repository challenges.
+  app.post('/api/v1/auth/claim', (_req, res) => {
+    res.status(403).json({
+      error:
+        'Anonymous claiming of global admin access has been disabled. Configure ESPHUB_API_KEY on the server for global administration, or claim your individual project via GitHub verification (/api/hub/projects/:id/claim/challenge).',
     });
   });
 
   app.post('/api/v1/auth/rotate', requireApiKey, (req, res) => {
-    const envKey = getEnvApiKey();
+    const envKey = getLocalEnvApiKey();
     if (envKey) {
       res.status(409).json({error: 'Cannot rotate while ESPHUB_API_KEY environment secret is set.'});
       return;
@@ -1009,7 +1353,7 @@ async function createApp() {
     }
     const plainKey = customRaw || generateApiKey();
     hubStore.apiAuth = hashApiKey(plainKey);
-    saveHubStore(hubStore);
+    persistStore(hubStore);
     res.json({
       apiKey: plainKey,
       keyHint: hubStore.apiAuth.keyHint,
@@ -1018,27 +1362,159 @@ async function createApp() {
     });
   });
 
-  // ---- API v1 Visit & New-User Tracking ----
-  app.post('/api/v1/track', (req, res) => {
-    const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const ipKey = crypto.createHash('sha256').update(rawIp).digest('hex').slice(0, 16);
-    const nowMs = Date.now();
-    const rate = trackRateMap.get(ipKey);
-    if (rate && rate.resetAt > nowMs) {
-      if (rate.count >= 120) {
-        res.status(429).json({error: 'Too many tracking events'});
+  // ---- Project Ownership Verification (GitHub Repository Proof) ----
+  app.get('/api/hub/projects/:id/ownership', (req, res) => {
+    const target = resolveProjectForClaim(req.params.id);
+    if (!target) {
+      res.status(404).json({error: 'Project not found.'});
+      return;
+    }
+    const ownerRecord = getProjectOwnershipRecord(target.projectId, target.repo);
+    res.json({
+      projectId: target.projectId,
+      repo: target.repo,
+      ...toPublicOwnership(ownerRecord),
+    });
+  });
+
+  app.post(
+    '/api/hub/projects/:id/claim/challenge',
+    rateLimiter.middleware(limits.claimChallenge),
+    (req, res) => {
+      const target = resolveProjectForClaim(req.params.id);
+      if (!target) {
+        res.status(404).json({error: 'Project not found.'});
         return;
       }
-      rate.count += 1;
-    } else {
-      trackRateMap.set(ipKey, {count: 1, resetAt: nowMs + 60_000});
-      if (trackRateMap.size > 5000) {
-        for (const [k, v] of trackRateMap.entries()) {
-          if (v.resetAt <= nowMs) trackRateMap.delete(k);
+
+      // Reject attempts to bind a challenge to an arbitrary or mismatched repo.
+      const requestedRepo = typeof req.body?.repo === 'string' ? req.body.repo.trim() : '';
+      if (requestedRepo && requestedRepo.toLowerCase() !== target.repo.toLowerCase()) {
+        res.status(400).json({
+          error: `Challenge must be bound to this project's canonical GitHub repository (${target.repo}).`,
+        });
+        return;
+      }
+
+      // Prune expired or used challenges opportunistically.
+      const nowMs = Date.now();
+      for (const [k, rec] of Object.entries(hubStore.claimChallenges)) {
+        if (rec.usedAt || Date.parse(rec.expiresAt) <= nowMs) {
+          delete hubStore.claimChallenges[k];
         }
       }
-    }
 
+      const challenge = createChallengeRecord(target.projectId, target.repo, nowMs);
+      hubStore.claimChallenges[challenge.id] = challenge;
+      persistStore(hubStore);
+
+      res.status(201).json({
+        challengeId: challenge.id,
+        projectId: target.projectId,
+        repo: target.repo,
+        challenge: challenge.challenge,
+        filePath: VERIFY_FILE_PATH,
+        directive: formatVerifyDirective(challenge.challenge),
+        readmeSnippet: formatReadmeComment(challenge.challenge),
+        expiresAt: challenge.expiresAt,
+        instructions: [
+          `Option 1: Add a file named "${VERIFY_FILE_PATH}" to the default branch of ${target.repo} containing: ${formatVerifyDirective(challenge.challenge)}`,
+          `Option 2: Add this HTML comment to README.md on the default branch of ${target.repo}: ${formatReadmeComment(challenge.challenge)}`,
+          'Commit and push the change, then click Verify Repository within 24 hours.',
+        ],
+      });
+    },
+  );
+
+  app.post(
+    '/api/hub/projects/:id/claim/verify',
+    rateLimiter.middleware(limits.claimVerify),
+    async (req, res) => {
+      const target = resolveProjectForClaim(req.params.id);
+      if (!target) {
+        res.status(404).json({error: 'Project not found.'});
+        return;
+      }
+
+      const challengeId = typeof req.body?.challengeId === 'string' ? req.body.challengeId.trim() : '';
+      if (!challengeId) {
+        res.status(400).json({error: 'challengeId is required.'});
+        return;
+      }
+
+      const record = hubStore.claimChallenges[challengeId];
+      const binding = validateChallengeBinding(record, target.projectId, target.repo);
+      if (!binding.ok) {
+        const status =
+          binding.code === 'not_found'
+            ? 404
+            : binding.code === 'expired'
+              ? 410
+              : binding.code === 'already_used'
+                ? 409
+                : 400;
+        res.status(status).json({error: binding.error});
+        return;
+      }
+
+      const check = await verifyGitHubRepositoryOwnership({
+        canonicalRepo: target.repo,
+        challenge: record.challenge,
+        fetchImpl,
+      });
+
+      if (!check.verified) {
+        res.status(403).json({
+          claimed: false,
+          error: check.reason,
+        });
+        return;
+      }
+
+      // Re-check single-use state after the async GitHub fetch to prevent replay races.
+      const latestRecord = hubStore.claimChallenges[challengeId];
+      if (!latestRecord || latestRecord.usedAt) {
+        res.status(409).json({
+          error: 'This verification challenge has already been used.',
+        });
+        return;
+      }
+
+      // Atomically consume the challenge and invalidate any other open challenges for this project.
+      const nowIso = new Date().toISOString();
+      latestRecord.usedAt = nowIso;
+      for (const [k, rec] of Object.entries(hubStore.claimChallenges)) {
+        if (rec.projectId.toLowerCase() === target.projectId.toLowerCase() && k !== challengeId) {
+          delete hubStore.claimChallenges[k];
+        }
+      }
+
+      // Issue a fresh project-specific owner token (displayed once; only scrypt hash stored).
+      const ownerToken = generateProjectOwnerToken();
+      const authRecord = hashProjectOwnerToken(ownerToken, {
+        verifiedRepo: check.canonicalRepo ?? target.repo,
+        verifiedVia: check.verifiedVia ?? 'dotfile',
+        claimedAt: nowIso,
+      });
+      hubStore.projectOwnership[target.projectId] = authRecord;
+      persistStore(hubStore);
+
+      res.status(200).json({
+        claimed: true,
+        projectId: target.projectId,
+        repo: authRecord.verifiedRepo,
+        verifiedVia: authRecord.verifiedVia,
+        claimedAt: authRecord.claimedAt,
+        ownerToken,
+        tokenHint: authRecord.tokenHint,
+        message:
+          'Repository verified. Save this project owner token now — only its hash is stored on the server. It grants access only to this project, not global administration. If lost, re-verify your repository.',
+      });
+    },
+  );
+
+  // ---- API v1 Visit & New-User Tracking (ephemeral HMAC rate limiting; no raw IP stored) ----
+  app.post('/api/v1/track', rateLimiter.middleware(limits.track), (req, res) => {
     const body = (req.body ?? {}) as {
       visitorId?: unknown;
       repoId?: unknown;
@@ -1057,7 +1533,7 @@ async function createApp() {
       repoId,
       kind,
     });
-    saveHubStore(hubStore);
+    persistStore(hubStore);
 
     const summary = buildAnalyticsSummary(hubStore.analytics, 14);
     res.json({
@@ -1215,7 +1691,7 @@ async function createApp() {
       if (input.status === 'approved' && !existing.approvedAt) {
         existing.approvedAt = today;
       }
-      saveHubStore(hubStore);
+      persistStore(hubStore);
       res.status(200).json({
         action: 'updated',
         repo: {...existing, fwId: slugifyRepoId(existing.repo)},
@@ -1247,7 +1723,7 @@ async function createApp() {
     };
 
     hubStore.submissions.unshift(created);
-    saveHubStore(hubStore);
+    persistStore(hubStore);
     res.status(201).json({
       action: 'created',
       repo: {...created, fwId: slugifyRepoId(created.repo)},
@@ -1299,6 +1775,10 @@ async function createApp() {
     if (typeof body.notes === 'string') {
       sub.notes = body.notes.trim().slice(0, 320);
     }
+    if (typeof body.imageUrl === 'string') {
+      const safeImage = sanitizeImageUrl(body.imageUrl);
+      if (safeImage) sub.imageUrl = safeImage;
+    }
     if (body.status === 'approved' || body.status === 'pending') {
       sub.status = body.status;
       if (body.status === 'approved' && !sub.approvedAt) {
@@ -1306,7 +1786,7 @@ async function createApp() {
       }
     }
 
-    saveHubStore(hubStore);
+    persistStore(hubStore);
     res.json({
       action: 'updated',
       repo: {...sub, fwId: slugifyRepoId(sub.repo)},
@@ -1325,7 +1805,7 @@ async function createApp() {
       return;
     }
     hubStore.submissions = hubStore.submissions.filter((item) => item.id !== sub.id);
-    saveHubStore(hubStore);
+    persistStore(hubStore);
     res.json({
       action: 'deleted',
       id: sub.id,
@@ -1334,7 +1814,7 @@ async function createApp() {
     });
   });
 
-  app.get('/api/hub/inspect', async (req, res) => {
+  app.get('/api/hub/inspect', rateLimiter.middleware(limits.inspect), async (req, res) => {
     const rawRepo = typeof req.query.repo === 'string' ? req.query.repo : '';
     const slug = parseRepoSlug(rawRepo);
     if (!slug) {
@@ -1364,21 +1844,141 @@ async function createApp() {
     }
   });
 
-  app.post('/api/hub/repos/:id/vote', (req, res) => {
+  // Safe generated SVG cover route (strict filename allowlist + path confinement + script-free CSP)
+  const generatedCoversDir = path.resolve(dataDir, 'generated-covers');
+  app.get('/api/hub/covers/:filename', (req, res) => {
+    const filename = String(req.params.filename ?? '').trim();
+    if (!/^[a-z0-9][a-z0-9-]{0,80}\.svg$/.test(filename)) {
+      res.status(400).json({error: 'Invalid cover filename.'});
+      return;
+    }
+    const resolved = path.resolve(generatedCoversDir, filename);
+    if (!resolved.startsWith(generatedCoversDir + path.sep)) {
+      res.status(403).json({error: 'Access denied.'});
+      return;
+    }
+    if (!fs.existsSync(resolved)) {
+      res.status(404).json({error: 'Cover image not found.'});
+      return;
+    }
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(fs.readFileSync(resolved, 'utf-8'));
+  });
+
+  // Owner-only AI repository analyzer: reads repo, populates metadata/guide, generates cover SVG if needed,
+  // and auto-creates missing ESP32 boards & sensors/modules in the Studio hardware catalog.
+  app.post(
+    '/api/hub/ai-inspect',
+    rateLimiter.middleware(limits.aiInspect),
+    requireApiKey,
+    async (req, res) => {
+      const rawRepo = typeof req.body?.repo === 'string' ? req.body.repo : '';
+      const slug = parseRepoSlug(rawRepo);
+      if (!slug) {
+        res.status(400).json({error: 'Enter a valid GitHub repository URL or owner/repo slug.'});
+        return;
+      }
+      const forceGenerateCover = Boolean(req.body?.forceGenerateCover);
+
+      const customRows = studioDb.listCustomHardware();
+      const customBoards: BoardSpec[] = [];
+      const customModules: ModuleSpec[] = [];
+      for (const row of customRows) {
+        try {
+          const parsed = sanitizeHardwareSpec(JSON.parse(row.payloadJson));
+          if (!parsed) continue;
+          if (parsed.kind === 'board') customBoards.push(parsed);
+          else customModules.push(parsed);
+        } catch {
+          // ignore malformed custom hardware row
+        }
+      }
+
+      const aiRes = await runAiRepoInspection({
+        slug,
+        forceGenerateCover,
+        existingBoards: [...BUILTIN_BOARDS, ...customBoards],
+        existingModules: [...BUILTIN_MODULES, ...customModules],
+        fetchImpl,
+        generateJsonImpl: options.aiGenerateJsonOverride,
+      });
+
+      if (!aiRes.ok) {
+        res.status(aiRes.status).json({error: aiRes.error});
+        return;
+      }
+
+      const {result, generatedCoverSvg} = aiRes.output;
+
+      if (generatedCoverSvg && /^[a-z0-9][a-z0-9-]{0,80}\.svg$/.test(generatedCoverSvg.filename)) {
+        try {
+          if (!fs.existsSync(generatedCoversDir)) {
+            fs.mkdirSync(generatedCoversDir, {recursive: true});
+          }
+          const targetPath = path.resolve(generatedCoversDir, generatedCoverSvg.filename);
+          if (targetPath.startsWith(generatedCoversDir + path.sep)) {
+            fs.writeFileSync(targetPath, generatedCoverSvg.svg, 'utf-8');
+          }
+        } catch (err) {
+          console.warn('Could not persist generated cover SVG:', err);
+          result.imageUrl = null;
+          result.coverSource = 'none';
+        }
+      }
+
+      for (const board of result.createdBoards) {
+        try {
+          studioDb.upsertCustomHardware({
+            id: board.id,
+            kind: board.kind,
+            name: board.name,
+            payloadJson: JSON.stringify(board, null, 2),
+          });
+        } catch (err) {
+          console.warn(`Could not save generated board ${board.id}:`, err);
+        }
+      }
+
+      for (const mod of result.createdModules) {
+        try {
+          studioDb.upsertCustomHardware({
+            id: mod.id,
+            kind: mod.kind,
+            name: mod.name,
+            payloadJson: JSON.stringify(mod, null, 2),
+          });
+        } catch (err) {
+          console.warn(`Could not save generated module ${mod.id}:`, err);
+        }
+      }
+
+      res.json(result);
+    },
+  );
+
+  app.post('/api/hub/repos/:id/vote', rateLimiter.middleware(limits.vote), (req, res) => {
     const id = req.params.id;
     if (!id || id.length > 100 || !/^[a-z0-9-]+$/.test(id)) {
       res.status(400).json({error: 'Invalid repo id'});
       return;
     }
-    const delta = req.body?.delta === -1 ? -1 : 1;
+    const rawDelta = req.body?.delta;
+    if (rawDelta !== undefined && rawDelta !== 1 && rawDelta !== -1) {
+      res.status(400).json({error: 'delta must be 1 or -1.'});
+      return;
+    }
+    const delta = rawDelta === -1 ? -1 : 1;
     const current = hubStore.repoStats[id] ?? {installs: 0, votes: 0};
     const nextVotes = Math.max(0, current.votes + delta);
     hubStore.repoStats[id] = {installs: current.installs, votes: nextVotes};
-    saveHubStore(hubStore);
+    persistStore(hubStore);
     res.json({id, stats: hubStore.repoStats[id]});
   });
 
-  app.post('/api/hub/repos/:id/install', (req, res) => {
+  app.post('/api/hub/repos/:id/install', rateLimiter.middleware(limits.install), (req, res) => {
     const id = req.params.id;
     if (!id || id.length > 100 || !/^[a-z0-9-]+$/.test(id)) {
       res.status(400).json({error: 'Invalid repo id'});
@@ -1386,11 +1986,15 @@ async function createApp() {
     }
     const current = hubStore.repoStats[id] ?? {installs: 0, votes: 0};
     hubStore.repoStats[id] = {installs: current.installs + 1, votes: current.votes};
-    saveHubStore(hubStore);
+    persistStore(hubStore);
     res.json({id, stats: hubStore.repoStats[id]});
   });
 
-  app.post('/api/hub/requests', (req, res) => {
+  app.post('/api/hub/requests', rateLimiter.middleware(limits.submit), (req, res) => {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      res.status(400).json({error: 'Request body must be a JSON object.'});
+      return;
+    }
     const body = (req.body ?? {}) as Partial<StoredSubmission> & {
       repoInput?: string;
       approveImmediately?: boolean;
@@ -1437,12 +2041,13 @@ async function createApp() {
     if (wantsImmediatePublish && !requestHasValidApiKey(req)) {
       res.status(401).json({
         error:
-          'Only the hub owner can publish a submission immediately. Provide a valid API key, or submit it to the pending queue for review.',
+          'Only global admin credentials can publish a submission immediately. Provide ESPHUB_API_KEY, or submit to the pending queue for review.',
       });
       return;
     }
     const approveImmediately = wantsImmediatePublish;
     const dossier = sanitizeCustomDossier(body.dossier);
+    const safeImageUrl = sanitizeImageUrl(body.imageUrl);
 
     const created: StoredSubmission = {
       id: `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1457,6 +2062,7 @@ async function createApp() {
       hasReleaseBin: Boolean(body.hasReleaseBin),
       latestTag: body.latestTag ? String(body.latestTag).slice(0, 32) : undefined,
       stars: Number.isFinite(Number(body.stars)) ? Math.max(0, Number(body.stars)) : undefined,
+      imageUrl: safeImageUrl,
       license: body.license ? String(body.license).slice(0, 24) : undefined,
       submitterHandle: String(body.submitterHandle ?? '@community').trim().slice(0, 40) || '@community',
       notes: String(body.notes ?? '').trim().slice(0, 320),
@@ -1468,8 +2074,10 @@ async function createApp() {
     };
 
     hubStore.submissions.unshift(created);
-    saveHubStore(hubStore);
-    res.status(201).json(created);
+    persistStore(hubStore);
+    res.status(201).json(
+      sanitizeSubmissionForPublic(created as unknown as Record<string, unknown>, null),
+    );
   });
 
   app.patch('/api/hub/requests/:id/guide', (req, res) => {
@@ -1478,26 +2086,63 @@ async function createApp() {
       res.status(404).json({error: 'Project not found'});
       return;
     }
+
+    const isGlobalAdmin = requestHasValidApiKey(req);
+    const isProjectOwner = requestHasValidProjectOwnerToken(req, sub.id, sub.repo);
+    if (!isGlobalAdmin && !isProjectOwner) {
+      const providedToken = extractApiKeyFromHeaders(
+        req.header('authorization'),
+        req.header('x-api-key'),
+      );
+      if (!providedToken) {
+        res.status(401).json({
+          error:
+            'Project owner authorization required. Claim this project via GitHub repository verification and pass Authorization: Bearer <ownerToken>.',
+        });
+        return;
+      }
+      res.status(403).json({
+        error:
+          'This token is not authorized to modify this project. Pass the owner token for this specific project or the global admin key.',
+      });
+      return;
+    }
+
     const sanitized = sanitizeCustomDossier(req.body?.dossier ?? req.body);
     if (!sanitized) {
       res.status(400).json({error: 'Add at least one explanation field to save.'});
       return;
     }
     sub.dossier = {...(sub.dossier ?? {}), ...sanitized};
-    saveHubStore(hubStore);
-    res.json(sub);
+    persistStore(hubStore);
+    res.json(
+      sanitizeSubmissionForPublic(
+        sub as unknown as Record<string, unknown>,
+        getProjectOwnershipRecord(sub.id, sub.repo),
+      ),
+    );
   });
 
-  app.post('/api/hub/requests/:id/vote', (req, res) => {
+  app.post('/api/hub/requests/:id/vote', rateLimiter.middleware(limits.vote), (req, res) => {
     const sub = hubStore.submissions.find((item) => item.id === req.params.id);
     if (!sub) {
       res.status(404).json({error: 'Submission not found'});
       return;
     }
-    const delta = req.body?.delta === -1 ? -1 : 1;
+    const rawDelta = req.body?.delta;
+    if (rawDelta !== undefined && rawDelta !== 1 && rawDelta !== -1) {
+      res.status(400).json({error: 'delta must be 1 or -1.'});
+      return;
+    }
+    const delta = rawDelta === -1 ? -1 : 1;
     sub.votes = Math.max(0, sub.votes + delta);
-    saveHubStore(hubStore);
-    res.json(sub);
+    persistStore(hubStore);
+    res.json(
+      sanitizeSubmissionForPublic(
+        sub as unknown as Record<string, unknown>,
+        getProjectOwnershipRecord(sub.id, sub.repo),
+      ),
+    );
   });
 
   app.post('/api/hub/requests/:id/approve', requireApiKey, (req, res) => {
@@ -1508,8 +2153,13 @@ async function createApp() {
     }
     sub.status = 'approved';
     sub.approvedAt = new Date().toISOString().slice(0, 10);
-    saveHubStore(hubStore);
-    res.json(sub);
+    persistStore(hubStore);
+    res.json(
+      sanitizeSubmissionForPublic(
+        sub as unknown as Record<string, unknown>,
+        getProjectOwnershipRecord(sub.id, sub.repo),
+      ),
+    );
   });
 
   app.get('/api/firmware/:id/latest', async (req, res) => {
@@ -1527,7 +2177,7 @@ async function createApp() {
     }
 
     try {
-      const result = await fetchGitHubRelease(repo, id);
+      const result = await fetchGitHubRelease(repo, id, fetchImpl);
       if (!result.ok) {
         res.status(result.status).json(result.body);
         return;
@@ -1543,7 +2193,7 @@ async function createApp() {
     }
   });
 
-  app.get('/api/firmware/download', async (req, res) => {
+  app.get('/api/firmware/download', rateLimiter.middleware(limits.firmwareDownload), async (req, res) => {
     const rawUrl = typeof req.query.url === 'string' ? req.query.url : '';
     const parsed = isAllowedDownloadUrl(rawUrl);
     if (!parsed) {
@@ -1551,43 +2201,556 @@ async function createApp() {
       return;
     }
 
+    const rawExpectedSha =
+      typeof req.query.expectedSha256 === 'string' ? req.query.expectedSha256.trim() : '';
+    const expectedSha = rawExpectedSha ? normalizeSha256(rawExpectedSha) : null;
+    if (rawExpectedSha && !expectedSha) {
+      res.status(400).json({error: 'Invalid expectedSha256 checksum format (expected 64 hex chars).'});
+      return;
+    }
+
     try {
-      const upstream = await fetch(parsed.toString(), {
-        headers: {'User-Agent': 'ESPHub-WebSerial-Flasher'},
-        redirect: 'follow',
-        signal: AbortSignal.timeout(25000),
-      });
-
-      if (!upstream.ok) {
-        res.status(upstream.status).json({error: `Download failed (${upstream.status})`});
+      const downloaded = await fetchSafeGitHubDownload(parsed, MAX_FIRMWARE_BYTES, fetchImpl);
+      if (!downloaded.ok) {
+        res.status(downloaded.status).json({error: downloaded.error});
         return;
       }
 
-      const finalHost = new URL(upstream.url).hostname;
-      if (!ALLOWED_DOWNLOAD_HOSTS.has(finalHost)) {
-        res.status(403).json({error: 'Unexpected redirect host'});
-        return;
-      }
-
-      const contentLength = upstream.headers.get('content-length');
-      if (contentLength && Number(contentLength) > 32 * 1024 * 1024) {
-        res.status(413).json({error: 'Firmware binary exceeds 32 MB safety limit'});
+      const actualSha256 = await computeSha256Hex(downloaded.bytes);
+      if (expectedSha && actualSha256 !== expectedSha) {
+        res.status(422).json({
+          error: `Firmware SHA-256 checksum mismatch (expected ${expectedSha.slice(0, 12)}…, got ${actualSha256.slice(0, 12)}…).`,
+          expectedSha256: expectedSha,
+          actualSha256,
+        });
         return;
       }
 
       res.setHeader('Content-Type', 'application/octet-stream');
-      if (contentLength) {
-        res.setHeader('Content-Length', contentLength);
-      }
-
-      const buffer = Buffer.from(await upstream.arrayBuffer());
-      res.send(buffer);
+      res.setHeader('Content-Length', String(downloaded.bytes.byteLength));
+      res.setHeader('X-Content-SHA256', actualSha256);
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(Buffer.from(downloaded.bytes));
     } catch (err) {
       res.status(502).json({
         error: err instanceof Error ? err.message : 'Failed to proxy firmware binary',
       });
     }
   });
+
+  // ---- Studio (Plan 2/3): SQLite dynamic state, GitHub CMS index, verified leaderboards & Signal City rooms ----
+  const studioDb = openStudioDb(path.join(dataDir, 'esphub-studio.sqlite'));
+  const checkStudioWriteLimit = (req: Request): boolean => {
+    const decision = rateLimiter.check(
+      req.ip || req.socket?.remoteAddress || 'unknown',
+      limits.studioWrite,
+    );
+    return decision.allowed;
+  };
+  const safeIdRe = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+  const GITHUB_DATA_REPO = (process.env.GITHUB_DATA_REPO ?? '').trim();
+  const GITHUB_APP_CONFIGURED = Boolean(
+    process.env.GITHUB_APP_ID?.trim() &&
+      process.env.GITHUB_CLIENT_ID?.trim() &&
+      process.env.GITHUB_CLIENT_SECRET?.trim(),
+  );
+
+  app.get('/api/studio/projects', (_req, res) => {
+    const counts = studioDb.getAllProjectCounts();
+    const projects = STARTER_PROJECTS.map((bundle) => ({
+      id: bundle.manifest.id,
+      manifest: bundle.manifest,
+      readme: bundle.readme,
+      code: bundle.code,
+      votes: counts[bundle.manifest.id]?.votes ?? 0,
+      installs: counts[bundle.manifest.id]?.installs ?? 0,
+    }));
+    res.json({
+      source: GITHUB_DATA_REPO ? `github:${GITHUB_DATA_REPO}` : 'local-cache',
+      projects,
+    });
+  });
+
+  app.get('/api/studio/projects/:id/bundle', (req, res) => {
+    const id = req.params.id;
+    const found = STARTER_PROJECTS.find((p) => p.manifest.id === id);
+    if (!found) {
+      res.status(404).json({error: 'Project not found'});
+      return;
+    }
+    res.json({
+      id: found.manifest.id,
+      files: buildProjectFolderFiles(found),
+    });
+  });
+
+  app.post('/api/studio/projects/:id/vote', (req, res) => {
+    const id = req.params.id;
+    if (!safeIdRe.test(id)) {
+      res.status(400).json({error: 'Invalid project id'});
+      return;
+    }
+    if (!checkStudioWriteLimit(req)) {
+      res.status(429).json({error: 'Rate limit exceeded — please wait a moment.'});
+      return;
+    }
+    const delta: 1 | -1 = req.body?.delta === -1 ? -1 : 1;
+    res.json(studioDb.incrementProjectVote(id, delta));
+  });
+
+  app.post('/api/studio/projects/:id/install', rateLimiter.middleware(limits.install), (req, res) => {
+    const id = req.params.id;
+    if (!safeIdRe.test(id)) {
+      res.status(400).json({error: 'Invalid project id'});
+      return;
+    }
+    res.json(studioDb.incrementProjectInstall(id));
+  });
+
+  app.get('/api/studio/github/status', async (req, res) => {
+    const verify = req.query.verify === '1' || req.query.verify === 'true';
+    if (verify) {
+      const decision = rateLimiter.check(
+        req.ip || req.socket?.remoteAddress || 'unknown',
+        limits.studioGithubVerify,
+      );
+      if (!decision.allowed) {
+        res.setHeader('Retry-After', String(decision.retryAfterSec));
+        res.status(429).json({error: 'Too many GitHub verification requests. Please wait.'});
+        return;
+      }
+    }
+    const base = {
+      githubAppConfigured: GITHUB_APP_CONFIGURED,
+      dataRepoConfigured: Boolean(GITHUB_DATA_REPO),
+      dataRepo: GITHUB_DATA_REPO || null,
+      tokenConfigured: GITHUB_STORE_ENABLED,
+      storeRepo: GITHUB_STORE_REPO,
+      rateLimitHint: '60 req/hr unauthenticated · 5,000 req/hr authenticated · save on button press only',
+    };
+    if (!verify) {
+      res.json(base);
+      return;
+    }
+    if (!GITHUB_STORE_TOKEN) {
+      res.json({...base, verification: {tokenValid: false, error: 'No GITHUB_TOKEN or GITHUB_STORE_TOKEN set.'}});
+      return;
+    }
+    const ghHeaders = {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${GITHUB_STORE_TOKEN}`,
+      'User-Agent': 'ESPHub-Status-Check',
+    };
+    try {
+      const userRes = await fetch('https://api.github.com/user', {
+        headers: ghHeaders,
+        signal: AbortSignal.timeout(7000),
+      });
+      const scopes = userRes.headers.get('x-oauth-scopes') ?? null;
+      const rateRemaining = Number(userRes.headers.get('x-ratelimit-remaining') ?? '0');
+      const rateLimit = Number(userRes.headers.get('x-ratelimit-limit') ?? '0');
+      if (!userRes.ok) {
+        const errBody = await userRes.json().catch(() => ({})) as {message?: string};
+        res.json({
+          ...base,
+          verification: {
+            tokenValid: false,
+            httpStatus: userRes.status,
+            error: errBody.message ?? `GitHub returned HTTP ${userRes.status}`,
+            rateRemaining,
+            rateLimit,
+          },
+        });
+        return;
+      }
+      const user = (await userRes.json()) as {login?: string};
+      const reposToCheck = Array.from(new Set([GITHUB_DATA_REPO, GITHUB_STORE_REPO].filter((r) => Boolean(r) && GITHUB_SLUG_RE.test(r))));
+      const repoChecks: Record<string, {ok: boolean; status: number; private?: boolean; push?: boolean; pull?: boolean; error?: string}> = {};
+      for (const repo of reposToCheck) {
+        const rRes = await fetch(`https://api.github.com/repos/${repo}`, {
+          headers: ghHeaders,
+          signal: AbortSignal.timeout(7000),
+        });
+        if (rRes.ok) {
+          const info = (await rRes.json()) as {private?: boolean; permissions?: {push?: boolean; pull?: boolean}};
+          repoChecks[repo] = {
+            ok: true,
+            status: rRes.status,
+            private: Boolean(info.private),
+            pull: Boolean(info.permissions?.pull),
+            push: Boolean(info.permissions?.push),
+          };
+        } else {
+          const errBody = (await rRes.json().catch(() => ({}))) as {message?: string};
+          repoChecks[repo] = {
+            ok: false,
+            status: rRes.status,
+            error: errBody.message ?? `HTTP ${rRes.status}`,
+          };
+        }
+      }
+
+      // Check App ID / Client ID / Client Secret format safely (no secret values returned!)
+      const appId = (process.env.GITHUB_APP_ID ?? '').trim();
+      const clientId = (process.env.GITHUB_CLIENT_ID ?? '').trim();
+      const clientSecret = (process.env.GITHUB_CLIENT_SECRET ?? '').trim();
+      res.json({
+        ...base,
+        verification: {
+          tokenValid: true,
+          tokenType: GITHUB_STORE_TOKEN.startsWith('github_pat_')
+            ? 'fine-grained-pat'
+            : GITHUB_STORE_TOKEN.startsWith('ghp_')
+              ? 'classic-pat'
+              : GITHUB_STORE_TOKEN.startsWith('gho_')
+                ? 'oauth-token'
+                : GITHUB_STORE_TOKEN.startsWith('ghs_')
+                  ? 'app-installation-token'
+                  : 'unknown',
+          login: user.login ?? null,
+          scopes,
+          rateRemaining,
+          rateLimit,
+          repos: repoChecks,
+          appChecks: {
+            appIdLooksNumeric: /^\d+$/.test(appId),
+            clientIdLooksValid: /^(Iv1\.|Iv2\.|Iv23li|Ov23li)[A-Za-z0-9]+$/.test(clientId),
+            clientSecretLength: clientSecret.length,
+          },
+        },
+      });
+    } catch (err) {
+      res.json({
+        ...base,
+        verification: {
+          tokenValid: false,
+          error: err instanceof Error ? err.message : 'GitHub verification request failed.',
+        },
+      });
+    }
+  });
+
+  app.post('/api/studio/publish', async (req, res) => {
+    if (!checkStudioWriteLimit(req)) {
+      res.status(429).json({error: 'Rate limit exceeded — save on button press only.'});
+      return;
+    }
+    const body = (req.body ?? {}) as {manifest?: {id?: unknown; name?: unknown; chip?: unknown}; code?: unknown; readme?: unknown};
+    const rawId = typeof body.manifest?.id === 'string' ? body.manifest.id.trim().toLowerCase() : '';
+    const projectId = rawId.replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+    if (!projectId || typeof body.code !== 'string' || body.code.length > 80_000) {
+      res.status(400).json({error: 'Provide a valid project manifest id and source code (<= 80 KB).'});
+      return;
+    }
+    const targetPath = `projects/${projectId}.json`;
+    const record = {
+      id: projectId,
+      name: typeof body.manifest?.name === 'string' ? body.manifest.name.slice(0, 64) : projectId,
+      chip: typeof body.manifest?.chip === 'string' ? body.manifest.chip.slice(0, 16) : 'esp32c3',
+      code: body.code,
+      readme: typeof body.readme === 'string' ? body.readme.slice(0, 4000) : '',
+      submittedAt: new Date().toISOString(),
+    };
+    const ghToken = (process.env.GITHUB_TOKEN ?? process.env.GITHUB_STORE_TOKEN ?? '').trim();
+    if (GITHUB_DATA_REPO && ghToken && GITHUB_SLUG_RE.test(GITHUB_DATA_REPO)) {
+      try {
+        const content = Buffer.from(JSON.stringify(record, null, 2), 'utf-8').toString('base64');
+        const putRes = await fetch(
+          `https://api.github.com/repos/${GITHUB_DATA_REPO}/contents/${targetPath}`,
+          {
+            method: 'PUT',
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: `Bearer ${ghToken}`,
+              'Content-Type': 'application/json',
+              'User-Agent': 'ESPHub-Studio-CMS',
+            },
+            body: JSON.stringify({
+              message: `feat(project): publish ${projectId}`,
+              content,
+            }),
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+        if (putRes.ok) {
+          res.status(201).json({
+            published: true,
+            mode: 'github-data-repo',
+            path: targetPath,
+            repo: GITHUB_DATA_REPO,
+          });
+          return;
+        }
+      } catch {
+        // Fall through to returning the prepared file manifest
+      }
+    }
+    res.status(200).json({
+      published: false,
+      mode: 'prepared-pr-file',
+      path: targetPath,
+      message: 'Configure GITHUB_DATA_REPO and GITHUB_TOKEN to commit directly; copy this file into projects/ in your data repo.',
+      fileContent: JSON.stringify(record, null, 2),
+    });
+  });
+
+  app.get('/api/studio/leaderboard/:levelId', (req, res) => {
+    const levelId = req.params.levelId;
+    if (!GAME_LEVELS.some((l) => l.id === levelId)) {
+      res.status(404).json({error: 'Unknown game level'});
+      return;
+    }
+    res.json({levelId, entries: studioDb.getLeaderboard(levelId, 20)});
+  });
+
+  app.post('/api/studio/leaderboard/:levelId', (req, res) => {
+    const levelId = req.params.levelId;
+    const level = GAME_LEVELS.find((l) => l.id === levelId);
+    if (!level) {
+      res.status(404).json({error: 'Unknown game level'});
+      return;
+    }
+    if (!checkStudioWriteLimit(req)) {
+      res.status(429).json({error: 'Too many submissions — try again in a minute.'});
+      return;
+    }
+    const handle = String(req.body?.handle ?? 'maker').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'maker';
+    const code = typeof req.body?.code === 'string' ? req.body.code.slice(0, 40_000) : '';
+    const peerCode = typeof req.body?.peerCode === 'string' ? req.body.peerCode.slice(0, 40_000) : '';
+    if (!code) {
+      res.status(400).json({error: 'Code is required for server-side replay verification.'});
+      return;
+    }
+    // Re-run replay deterministically on the server so browser grading cannot be cheated.
+    const grade =
+      level.id === 'signal-city'
+        ? runSignalCityPair(code, peerCode || level.solutionCode).grade
+        : runAndGradeGame(level, code).grade;
+
+    if (!grade.passed) {
+      res.status(422).json({
+        verified: false,
+        error: 'Server replay check failed — entry not added to leaderboard.',
+        grade,
+      });
+      return;
+    }
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex').slice(0, 12);
+    const entry = studioDb.addLeaderboardEntry({
+      levelId: level.id,
+      handle,
+      cycles: grade.scoreCycles,
+      ms: grade.scoreMs,
+      codeHash,
+    });
+    res.status(201).json({
+      verified: true,
+      entry,
+      entries: studioDb.getLeaderboard(level.id, 20),
+    });
+  });
+
+  app.get('/api/studio/rooms/:roomId', (req, res) => {
+    const roomId = req.params.roomId;
+    if (!safeIdRe.test(roomId)) {
+      res.status(400).json({error: 'Invalid room id'});
+      return;
+    }
+    res.json({roomId, messages: studioDb.getRoomMessages(roomId, 40)});
+  });
+
+  app.post('/api/studio/rooms/:roomId/messages', (req, res) => {
+    const roomId = req.params.roomId;
+    if (!safeIdRe.test(roomId)) {
+      res.status(400).json({error: 'Invalid room id'});
+      return;
+    }
+    if (!checkStudioWriteLimit(req)) {
+      res.status(429).json({error: 'Rate limit exceeded'});
+      return;
+    }
+    const sender = String(req.body?.sender ?? 'board-a').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'board-a';
+    const payload = String(req.body?.payload ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 160);
+    const channel = Number(req.body?.channel ?? 1) || 1;
+    if (!payload) {
+      res.status(400).json({error: 'Message payload is required'});
+      return;
+    }
+    const created = studioDb.addRoomMessage({roomId, sender, payload, channel});
+    res.status(201).json({created, messages: studioDb.getRoomMessages(roomId, 40)});
+  });
+
+  // ---- Hardware Catalog (datasheet-accurate boards, modules, sensors, relays) & Free Datasheet Parser ----
+  app.get('/api/studio/hardware', (_req, res) => {
+    const customRows = studioDb.listCustomHardware();
+    const customBoards: BoardSpec[] = [];
+    const customModules: ModuleSpec[] = [];
+    for (const row of customRows) {
+      try {
+        const parsed = sanitizeHardwareSpec(JSON.parse(row.payloadJson));
+        if (!parsed) continue;
+        if (parsed.kind === 'board') customBoards.push(parsed);
+        else customModules.push(parsed);
+      } catch {
+        // skip corrupted rows cleanly
+      }
+    }
+    res.json({
+      boards: [...BUILTIN_BOARDS, ...customBoards],
+      modules: [...BUILTIN_MODULES, ...customModules],
+      customIds: customRows.map((r) => r.id),
+      templates: HARDWARE_TEMPLATES,
+    });
+  });
+
+  app.post('/api/studio/hardware', async (req, res) => {
+    if (!checkStudioWriteLimit(req)) {
+      res.status(429).json({error: 'Rate limit exceeded — please wait a moment.'});
+      return;
+    }
+    const spec = sanitizeHardwareSpec(req.body?.spec ?? req.body);
+    if (!spec) {
+      res.status(400).json({error: 'Invalid hardware specification. Include valid pins and kind.'});
+      return;
+    }
+    const serialized = JSON.stringify(spec, null, 2);
+    if (serialized.length > 48_000) {
+      res.status(400).json({error: 'Hardware JSON exceeds 48 KB limit.'});
+      return;
+    }
+    const saved = studioDb.upsertCustomHardware({
+      id: spec.id,
+      kind: spec.kind,
+      name: spec.name,
+      payloadJson: serialized,
+    });
+    const githubPath = buildHardwareGitHubPath(spec);
+
+    // Optional: if requested and GitHub data repo env vars are configured, commit the hardware JSON file directly.
+    const commitToGithub = Boolean(req.body?.commitToGithub);
+    const ghToken = (process.env.GITHUB_TOKEN ?? process.env.GITHUB_STORE_TOKEN ?? '').trim();
+    if (commitToGithub && GITHUB_DATA_REPO && ghToken && GITHUB_SLUG_RE.test(GITHUB_DATA_REPO)) {
+      try {
+        const content = Buffer.from(serialized, 'utf-8').toString('base64');
+        const putRes = await fetch(
+          `https://api.github.com/repos/${GITHUB_DATA_REPO}/contents/${githubPath}`,
+          {
+            method: 'PUT',
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: `Bearer ${ghToken}`,
+              'Content-Type': 'application/json',
+              'User-Agent': 'ESPHub-Hardware-CMS',
+            },
+            body: JSON.stringify({
+              message: `feat(hardware): add ${spec.kind} ${spec.id}`,
+              content,
+            }),
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+        if (putRes.ok) {
+          res.status(201).json({
+            saved: true,
+            spec,
+            githubPath,
+            githubCommitted: true,
+            repo: GITHUB_DATA_REPO,
+            recordId: saved.id,
+          });
+          return;
+        }
+      } catch {
+        // fall back cleanly to SQLite + PR-ready JSON
+      }
+    }
+
+    res.status(201).json({
+      saved: true,
+      spec,
+      githubPath,
+      githubCommitted: false,
+      fileContent: serialized,
+      recordId: saved.id,
+    });
+  });
+
+  app.delete('/api/studio/hardware/:id', requireApiKey, (req, res) => {
+    const id = req.params.id;
+    if (!safeIdRe.test(id)) {
+      res.status(400).json({error: 'Invalid hardware id'});
+      return;
+    }
+    const deleted = studioDb.deleteCustomHardware(id);
+    if (!deleted) {
+      res.status(404).json({error: 'Custom hardware item not found (built-ins cannot be deleted).'});
+      return;
+    }
+    res.json({deleted: true, id});
+  });
+
+  app.post('/api/studio/hardware/parse-datasheet', async (req, res) => {
+    if (!checkStudioWriteLimit(req)) {
+      res.status(429).json({error: 'Rate limit exceeded — please wait a moment.'});
+      return;
+    }
+    const body = (req.body ?? {}) as {
+      text?: unknown;
+      url?: unknown;
+      nameHint?: unknown;
+      kindHint?: unknown;
+    };
+    const nameHint = typeof body.nameHint === 'string' ? body.nameHint.trim().slice(0, 64) : undefined;
+    const kindHint = typeof body.kindHint === 'string' && body.kindHint !== 'auto'
+      ? (body.kindHint as HardwareKind)
+      : undefined;
+
+    let rawText = typeof body.text === 'string' ? body.text.slice(0, 200_000) : '';
+    let sourceUrl: string | undefined;
+    let fetchMeta: {contentType?: string; bytes?: number} | undefined;
+
+    if (!rawText.trim() && typeof body.url === 'string' && body.url.trim()) {
+      const fetched = await fetchAndExtractDatasheetText(body.url.trim());
+      if (!fetched.ok) {
+        res.status(400).json({error: fetched.error});
+        return;
+      }
+      rawText = fetched.text;
+      sourceUrl = body.url.trim();
+      fetchMeta = {contentType: fetched.contentType, bytes: fetched.bytes};
+    } else if (typeof body.url === 'string' && body.url.trim()) {
+      sourceUrl = body.url.trim();
+    }
+
+    if (!rawText.trim()) {
+      res.status(400).json({error: 'Paste datasheet text/pinout table or provide a public HTTPS datasheet URL.'});
+      return;
+    }
+
+    const result = parseDatasheetText(rawText, {nameHint, kindHint, sourceUrl});
+    res.json({
+      ...result,
+      githubPath: buildHardwareGitHubPath(result.spec as AnyHardwareSpec),
+      fetchMeta,
+    });
+  });
+
+  // Handle oversized / malformed JSON payloads cleanly
+  app.use((err: {type?: string; status?: number; statusCode?: number}, _req: Request, res: Response, next: NextFunction) => {
+    if (err?.type === 'entity.too.large' || err?.status === 413 || err?.statusCode === 413) {
+      res.status(413).json({error: 'Request payload is too large (128 KB limit).'});
+      return;
+    }
+    if (err?.type === 'entity.parse.failed' || err?.status === 400) {
+      res.status(400).json({error: 'Invalid JSON request body.'});
+      return;
+    }
+    next(err);
+  });
+
+  if (options.skipVite) {
+    return app;
+  }
 
   if (!isProd) {
     const vite = await createViteServer({
@@ -1689,10 +2852,20 @@ async function createApp() {
     }
   }
 
-  const port = Number(process.env.PORT) || 3000;
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`ESPHub server running on http://localhost:${port}`);
-  });
+  return app;
 }
 
-createApp();
+const isDirectExecution =
+  typeof process !== 'undefined' &&
+  Array.isArray(process.argv) &&
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isDirectExecution) {
+  createApp().then((app) => {
+    const port = Number(process.env.PORT) || 3000;
+    app.listen(port, '0.0.0.0', () => {
+      console.log(`ESPHub server running on http://localhost:${port}`);
+    });
+  });
+}

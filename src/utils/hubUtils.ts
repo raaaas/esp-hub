@@ -352,5 +352,6 @@ export function repoSubmissionToFirmwareProject(sub: RepoSubmission): FirmwarePr
     hasMergedBin: sub.hasReleaseBin,
     submissionId: sub.id,
     customDossier: sub.dossier,
+    ownership: sub.ownership,
   };
 }

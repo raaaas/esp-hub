@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "kind": "sensor",
+  "id": "bh1750-light",
+  "name": "BH1750 Ambient Light Sensor",
+  "shortName": "BH1750 Lux",
+  "chipset": "ROHM BH1750FVI",
+  "operatingVoltage": "2.4V – 3.6V",
+  "logicVoltage": "3.3V",
+  "fiveVoltTolerant": false,
+  "bus": "I2C",
+  "i2cAddresses": ["0x23", "0x5C"],
+  "currentMa": "0.12 mA",
+  "datasheetUrl": "https://www.mouser.com/datasheet/2/348/bh1750fvi-e-186247.pdf",
+  "referenceUrl": "https://github.com/claws/BH1750",
+  "description": "Digital I2C ambient light intensity (lux) sensor.",
+  "warnings": [
+    "ADDR LOW = 0x23; ADDR HIGH = 0x5C."
+  ],
+  "pins": [
+    { "num": 1, "name": "VCC", "roles": ["power"], "voltage": "3.3V" },
+    { "num": 2, "name": "GND", "roles": ["ground"], "voltage": "0V" },
+    { "num": 3, "name": "SCL", "roles": ["i2c-scl"], "voltage": "3.3V" },
+    { "num": 4, "name": "SDA", "roles": ["i2c-sda"], "voltage": "3.3V" }
+  ],
+  "libraryHint": "BH1750"
+}

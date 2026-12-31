@@ -43,6 +43,7 @@ export function parseAppRoute(pathname: string, search: string): ParsedRoute {
   }
   const view = params.get('view');
   const fw = params.get('fw') || undefined;
+  if (view === 'studio') return {view: 'studio', fwId: fw, canonicalPath: '/'};
   if (view === 'workbench' || params.get('autostart') === '1') {
     return {view: 'workbench', fwId: fw, canonicalPath: '/'};
   }

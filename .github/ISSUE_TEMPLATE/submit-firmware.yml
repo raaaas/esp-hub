@@ -1,0 +1,52 @@
+name: Submit Firmware Repository
+description: Suggest an open-source ESP32 firmware repository to add to the ESPHub Network & Web Serial Flasher.
+title: "[Firmware] "
+labels: ["firmware", "submission"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: GitHub Repository (owner/repo)
+      placeholder: e.g. meshtastic/firmware
+    validations:
+      required: true
+
+  - type: input
+    id: chips
+    attributes:
+      label: Supported ESP Chips
+      placeholder: e.g. ESP32, ESP32-S3, ESP32-C3, ESP32-C6
+    validations:
+      required: true
+
+  - type: input
+    id: category
+    attributes:
+      label: Category
+      placeholder: e.g. Mesh Radio, RF Tools, Sensor Node, Voice AI, Display
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What it does
+      placeholder: Short plain-language summary of what this firmware does.
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope_note
+    attributes:
+      label: What it is NOT (optional but encouraged)
+      placeholder: Clarify limits or common misconceptions so users know what to expect.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-flight checks
+      options:
+        - label: The repository is public and has open-source source code
+          required: true
+        - label: GitHub Releases provide flashable .bin files (or clear build instructions)
+          required: true
