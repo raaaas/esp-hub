@@ -53,8 +53,8 @@ interface SquadSelectorViewProps {
 }
 
 const SORT_OPTIONS: Array<{id: HubSortOption; label: string}> = [
-  {id: 'installs', label: 'Top Installed'},
   {id: 'stars', label: 'Most Stars'},
+  {id: 'installs', label: 'Top Installed'},
   {id: 'votes', label: 'Most Voted'},
   {id: 'updated', label: 'Latest Push'},
   {id: 'name', label: 'Name A–Z'},
@@ -77,7 +77,7 @@ export function SquadSelectorView({
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState<EspChipFamily | 'all'>('all');
   const [category, setCategory] = useState<RepoCategory | 'all'>('all');
-  const [sort, setSort] = useState<HubSortOption>('installs');
+  const [sort, setSort] = useState<HubSortOption>('stars');
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const [selectedBoardId, setSelectedBoardId] = useState<string>(selected.boards[0]?.id ?? '');
   const [copiedKind, setCopiedKind] = useState<'badge' | 'manifest' | null>(null);
@@ -395,10 +395,22 @@ export function SquadSelectorView({
                         />
                       )}
 
-                      {/* Quiet top-row rank & installs */}
+                      {/* Quiet top-row rank & GitHub stars */}
                       <div className="flex w-full items-center justify-between font-mono text-[10px] text-[#66b2bd] tabular-nums">
                         <span>{String(index + 1).padStart(2, '0')}</span>
-                        <span>{formatCompactCount(m.installs)}</span>
+                        {fw.repo ? (
+                          <span
+                            className="inline-flex items-center gap-1 text-[#d8f8fc]"
+                            title={`${m.stars.toLocaleString()} GitHub stars`}
+                          >
+                            <Star className="h-3 w-3 text-[#fbbf24]" aria-hidden="true" />
+                            {formatCompactCount(m.stars)}
+                          </span>
+                        ) : (
+                          <span title={`${m.installs.toLocaleString()} installs`}>
+                            {formatCompactCount(m.installs)}
+                          </span>
+                        )}
                       </div>
 
                       {/* Square emblem tile */}
