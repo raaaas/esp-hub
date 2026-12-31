@@ -8148,7 +8148,7 @@
         ]
       },
       "xiaozhi": {
-        "visits": 128,
+        "visits": 129,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -8232,7 +8232,8 @@
           "98bb4bfed690107ffd00a21c",
           "94343e84ddd056ce5ac6a7d5",
           "82812f6ebcd119a885290cf2",
-          "0c7093f71946bbd3830bf53b"
+          "0c7093f71946bbd3830bf53b",
+          "4d8413ba050d2c00a97d18c2"
         ]
       },
       "gh-openai-openai-live-esp32": {
