@@ -282,11 +282,9 @@ function loadCommunityImages(): Record<string, string> {
   return out;
 }
 
-// Optional durable persistence: mirror data/hub-store.json to the GitHub repo so
-// runtime submissions/approvals/votes survive Cloud Run restarts and redeploys.
+// GitHub token/repo used by optional GitHub status and commit features.
+// The hub store itself is local-only and is never synced or committed to git.
 const GITHUB_STORE_REPO = (process.env.GITHUB_STORE_REPO ?? 'raaaas/esp-hub').trim();
-const GITHUB_STORE_BRANCH = (process.env.GITHUB_STORE_BRANCH ?? 'main').trim();
-const GITHUB_STORE_PATH = 'data/hub-store.json';
 const GITHUB_STORE_TOKEN = (process.env.GITHUB_TOKEN ?? process.env.GITHUB_STORE_TOKEN ?? '').trim();
 const GITHUB_STORE_ENABLED = GITHUB_STORE_TOKEN.length > 0;
 
@@ -402,132 +400,6 @@ function writeLocalHubStore(store: HubStore, dataDir = DATA_DIR, storePath = STO
   } catch (err) {
     console.warn('Could not persist hub store:', err);
   }
-}
-
-let githubSyncTimer: ReturnType<typeof setTimeout> | null = null;
-let githubSyncInFlight = false;
-let githubSyncPending = false;
-let latestStoreForSync: HubStore | null = null;
-let lastGithubSyncAt = 0;
-let lastSyncedSnapshot = '';
-
-async function pushRemoteHubStore(store: HubStore): Promise<void> {
-  if (!GITHUB_STORE_ENABLED || githubSyncInFlight) {
-    if (githubSyncInFlight) githubSyncPending = true;
-    return;
-  }
-  githubSyncInFlight = true;
-  try {
-    // Never mirror pending plaintext ownership verification challenges to a remote GitHub repo.
-    const {claimChallenges: _omitChallenges, ...syncPayload} = store;
-    const content = Buffer.from(JSON.stringify(syncPayload, null, 2), 'utf-8').toString('base64');
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const metaRes = await fetch(
-        `https://api.github.com/repos/${GITHUB_STORE_REPO}/contents/${GITHUB_STORE_PATH}?ref=${encodeURIComponent(GITHUB_STORE_BRANCH)}`,
-        {
-          headers: {
-            Accept: 'application/vnd.github+json',
-            Authorization: `Bearer ${GITHUB_STORE_TOKEN}`,
-            'User-Agent': 'ESPHub-Hub-Store-Sync',
-          },
-          signal: AbortSignal.timeout(8000),
-        },
-      );
-      let sha: string | undefined;
-      if (metaRes.ok) {
-        const meta = (await metaRes.json()) as {sha?: string};
-        sha = typeof meta.sha === 'string' ? meta.sha : undefined;
-      } else if (metaRes.status !== 404) {
-        throw new Error(`GitHub contents lookup failed (${metaRes.status})`);
-      }
-      const putRes = await fetch(
-        `https://api.github.com/repos/${GITHUB_STORE_REPO}/contents/${GITHUB_STORE_PATH}`,
-        {
-          method: 'PUT',
-          headers: {
-            Accept: 'application/vnd.github+json',
-            Authorization: `Bearer ${GITHUB_STORE_TOKEN}`,
-            'Content-Type': 'application/json',
-            'User-Agent': 'ESPHub-Hub-Store-Sync',
-          },
-          body: JSON.stringify({
-            message: 'chore: sync hub store',
-            content,
-            branch: GITHUB_STORE_BRANCH,
-            ...(sha ? {sha} : {}),
-          }),
-          signal: AbortSignal.timeout(10000),
-        },
-      );
-      if (putRes.ok) {
-        lastGithubSyncAt = Date.now();
-        lastSyncedSnapshot = JSON.stringify({...store, claimChallenges: {}});
-        return;
-      }
-      if ((putRes.status === 409 || putRes.status === 422) && attempt === 0) continue;
-      throw new Error(`GitHub contents update failed (${putRes.status})`);
-    }
-  } catch (err) {
-    console.warn('Could not sync hub store to GitHub:', err instanceof Error ? err.message : err);
-  } finally {
-    githubSyncInFlight = false;
-    if (githubSyncPending) {
-      githubSyncPending = false;
-      const next = latestStoreForSync;
-      latestStoreForSync = null;
-      if (next) scheduleRemoteHubStoreSync(next);
-    }
-  }
-}
-
-function scheduleRemoteHubStoreSync(store: HubStore): void {
-  if (!GITHUB_STORE_ENABLED) return;
-  if (JSON.stringify({...store, claimChallenges: {}}) === lastSyncedSnapshot) return;
-  latestStoreForSync = store;
-  if (githubSyncTimer) clearTimeout(githubSyncTimer);
-  const delay = Math.max(1500, 8000 - (Date.now() - lastGithubSyncAt));
-  githubSyncTimer = setTimeout(() => {
-    githubSyncTimer = null;
-    const payload = latestStoreForSync;
-    latestStoreForSync = null;
-    if (payload) void pushRemoteHubStore(payload);
-  }, delay);
-}
-
-async function fetchRemoteHubStore(): Promise<HubStore | null> {
-  if (!GITHUB_STORE_ENABLED) return null;
-  try {
-    const res = await fetch(
-      `https://api.github.com/repos/${GITHUB_STORE_REPO}/contents/${GITHUB_STORE_PATH}?ref=${encodeURIComponent(GITHUB_STORE_BRANCH)}`,
-      {
-        headers: {
-          Accept: 'application/vnd.github.raw+json',
-          Authorization: `Bearer ${GITHUB_STORE_TOKEN}`,
-          'User-Agent': 'ESPHub-Hub-Store-Sync',
-        },
-        signal: AbortSignal.timeout(8000),
-      },
-    );
-    if (!res.ok) {
-      if (res.status !== 404) {
-        console.warn(`Remote hub store fetch failed (${res.status}); using local baseline.`);
-      }
-      return null;
-    }
-    const raw = (await res.json()) as Partial<HubStore>;
-    return normalizeHubStore(raw);
-  } catch (err) {
-    console.warn(
-      'Could not load remote hub store; using local baseline:',
-      err instanceof Error ? err.message : err,
-    );
-    return null;
-  }
-}
-
-function saveHubStore(store: HubStore): void {
-  writeLocalHubStore(store);
-  scheduleRemoteHubStoreSync(store);
 }
 
 function slugifyRepoId(repoSlug: string): string {
@@ -921,7 +793,6 @@ export async function createApp(options: CreateAppOptions = {}) {
   const isProd = options.isProd ?? process.env.NODE_ENV === 'production';
   const limits = {...RATE_LIMIT_RULES, ...(options.rateLimits ?? {})};
   const rateLimiter = createRateLimiter();
-  const githubSyncEnabled = !options.disableGithubStoreSync && GITHUB_STORE_ENABLED;
 
   const getLocalEnvApiKey = (): string =>
     options.envApiKeyOverride !== undefined
@@ -929,10 +800,8 @@ export async function createApp(options: CreateAppOptions = {}) {
       : getEnvApiKey();
 
   const persistStore = (store: HubStore): void => {
+    // State stays local only; it is never synced/committed to the git repo.
     writeLocalHubStore(store, dataDir, storePath);
-    if (!options.disableGithubStoreSync) {
-      scheduleRemoteHubStoreSync(store);
-    }
   };
 
   const app = express();
@@ -949,13 +818,6 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.use(express.json({limit: '128kb'}));
 
   let hubStore = loadHubStore(storePath);
-  if (githubSyncEnabled) {
-    const remoteStore = await fetchRemoteHubStore();
-    if (remoteStore) {
-      hubStore = remoteStore;
-      writeLocalHubStore(hubStore, dataDir, storePath);
-    }
-  }
 
   function getMergedRepoStats(): Record<string, {installs: number; votes: number}> {
     const baseline = loadBaselineRepoStats();
@@ -1213,7 +1075,7 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
-      persistence: GITHUB_STORE_ENABLED ? 'github' : 'local',
+      persistence: 'local',
     });
   });
 
