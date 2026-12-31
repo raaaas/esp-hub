@@ -290,6 +290,23 @@ const GITHUB_STORE_PATH = 'data/hub-store.json';
 const GITHUB_STORE_TOKEN = (process.env.GITHUB_TOKEN ?? process.env.GITHUB_STORE_TOKEN ?? '').trim();
 const GITHUB_STORE_ENABLED = GITHUB_STORE_TOKEN.length > 0;
 
+// Shared GitHub REST headers. Reuses GITHUB_TOKEN when configured so star/stat
+// refreshes do not hit the 60 req/h anonymous rate limit.
+function getGithubApiHeaders(userAgent: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': userAgent,
+  };
+  if (GITHUB_STORE_TOKEN) headers.Authorization = `Bearer ${GITHUB_STORE_TOKEN}`;
+  return headers;
+}
+
+// GitHub Action (update-repo-stats.yml) keeps data/github-stats.json fresh on
+// the repo; the server reads that published file so live stats update without
+// needing a redeploy.
+const GITHUB_STATS_FILE_URL = `https://raw.githubusercontent.com/${GITHUB_STORE_REPO}/${GITHUB_STORE_BRANCH}/data/github-stats.json`;
+const GITHUB_STATS_REMOTE_TTL_MS = 60_000;
+
 // Accept both the new secret name and the legacy ESPDECK_API_KEY name.
 function getEnvApiKey(): string {
   return (process.env.ESPHUB_API_KEY ?? process.env.ESPDECK_API_KEY ?? '').trim();
@@ -974,12 +991,17 @@ export async function createApp(options: CreateAppOptions = {}) {
 
   function getEnrichedSubmissions() {
     const images = loadCommunityImages();
+    const ghStats = getGithubStats();
     return hubStore.submissions.map((item) => {
-      const enriched = item.imageUrl
+      const gh = ghStats[item.repo.toLowerCase()];
+      const withImage = item.imageUrl
         ? item
         : images[item.repo.toLowerCase()]
           ? {...item, imageUrl: images[item.repo.toLowerCase()]}
           : item;
+      const enriched = gh
+        ? {...withImage, stars: gh.stars, forks: gh.forks}
+        : withImage;
       const ownerRecord =
         hubStore.projectOwnership[enriched.id] ??
         hubStore.projectOwnership[slugifyRepoId(enriched.repo)] ??
@@ -991,8 +1013,97 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
   }
 
+  let remoteGithubStats: Record<string, GitHubRepoStats> = {};
+  let remoteGithubStatsFetchedAt = 0;
+  let remoteGithubStatsInFlight: Promise<void> | null = null;
+
+  async function refreshRemoteGithubStats(force = false): Promise<void> {
+    if (
+      !force &&
+      remoteGithubStatsFetchedAt > 0 &&
+      Date.now() - remoteGithubStatsFetchedAt < GITHUB_STATS_REMOTE_TTL_MS
+    ) {
+      return;
+    }
+    if (remoteGithubStatsInFlight) return remoteGithubStatsInFlight;
+    remoteGithubStatsInFlight = (async () => {
+      try {
+        const res = await fetchImpl(GITHUB_STATS_FILE_URL, {
+          headers: {'User-Agent': 'ESPHub-Stats-Sync'},
+          signal: AbortSignal.timeout(6000),
+        });
+        if (res.ok) {
+          const raw = (await res.json()) as unknown;
+          remoteGithubStats = normalizeGithubStatsMap(raw);
+        }
+      } catch {
+        // Keep the previous stats if the stats file is unreachable.
+      } finally {
+        remoteGithubStatsFetchedAt = Date.now();
+        remoteGithubStatsInFlight = null;
+      }
+    })();
+    return remoteGithubStatsInFlight;
+  }
+
   function getGithubStats(): Record<string, GitHubRepoStats> {
-    return {...hubStore.githubStats, ...loadGithubStatsFile()};
+    // Precedence: bundled github-stats.json (deploy-time snapshot) < add-time
+    // runtime stats in hub-store.json < published stats file updated by the
+    // scheduled GitHub Action.
+    return {...loadGithubStatsFile(), ...hubStore.githubStats, ...remoteGithubStats};
+  }
+
+  await refreshRemoteGithubStats(true).catch(() => {});
+
+  function applyGithubRepoStats(slug: string, stats: GitHubRepoStats): boolean {
+    const key = slug.toLowerCase();
+    let changed = false;
+    const prev = hubStore.githubStats[key];
+    if (
+      !prev ||
+      prev.stars !== stats.stars ||
+      prev.forks !== stats.forks ||
+      prev.updatedAt !== stats.updatedAt
+    ) {
+      hubStore.githubStats[key] = stats;
+      changed = true;
+    }
+    for (const sub of hubStore.submissions) {
+      if (sub.repo.toLowerCase() === key) {
+        if (sub.stars !== stats.stars) {
+          sub.stars = stats.stars;
+          changed = true;
+        }
+        if (sub.forks !== stats.forks) {
+          sub.forks = stats.forks;
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  async function fetchGithubRepoStats(slug: string): Promise<GitHubRepoStats | null> {
+    try {
+      const res = await fetchImpl(`https://api.github.com/repos/${slug}`, {
+        headers: getGithubApiHeaders('ESPHub-Stats-Refresher'),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        stargazers_count?: number;
+        forks_count?: number;
+        pushed_at?: string;
+      };
+      if (typeof data.stargazers_count !== 'number') return null;
+      return {
+        stars: Math.max(0, Number(data.stargazers_count) || 0),
+        forks: Math.max(0, Number(data.forks_count) || 0),
+        updatedAt: typeof data.pushed_at === 'string' ? data.pushed_at.slice(0, 10) : undefined,
+      };
+    } catch {
+      return null;
+    }
   }
 
   function resolveAllowedRepo(id: string): string | null {
@@ -1117,18 +1228,12 @@ export async function createApp(options: CreateAppOptions = {}) {
 
   async function inspectGitHubRepo(slug: string) {
     const [repoRes, releaseRes] = await Promise.all([
-      fetch(`https://api.github.com/repos/${slug}`, {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'ESPHub-WebSerial-Flasher',
-        },
+      fetchImpl(`https://api.github.com/repos/${slug}`, {
+        headers: getGithubApiHeaders('ESPHub-WebSerial-Flasher'),
         signal: AbortSignal.timeout(7000),
       }),
-      fetch(`https://api.github.com/repos/${slug}/releases/latest`, {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'ESPHub-WebSerial-Flasher',
-        },
+      fetchImpl(`https://api.github.com/repos/${slug}/releases/latest`, {
+        headers: getGithubApiHeaders('ESPHub-WebSerial-Flasher'),
         signal: AbortSignal.timeout(7000),
       }),
     ]);
@@ -1317,7 +1422,8 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.type('application/manifest+json').send(JSON.stringify(manifest, null, 2));
   });
 
-  app.get('/api/hub/state', (_req, res) => {
+  app.get('/api/hub/state', async (_req, res) => {
+    await refreshRemoteGithubStats();
     res.json({
       repoStats: getMergedRepoStats(),
       submissions: getEnrichedSubmissions(),
@@ -1567,31 +1673,41 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // ---- API v1 Repository Directory & CRUD ----
-  app.get('/api/v1/repos', (req, res) => {
+  app.get('/api/v1/repos', async (req, res) => {
+    await refreshRemoteGithubStats();
     const statusFilter = String(req.query.status ?? 'all').toLowerCase();
     const mergedRepoStats = getMergedRepoStats();
-    const builtIn = Object.entries(REPO_ALLOWLIST).map(([id, repo]) => ({
-      id,
-      repo,
-      repoUrl: `https://github.com/${repo}`,
-      source: 'built-in' as const,
-      status: 'approved' as const,
-      stats: {
-        visits: hubStore.analytics.repoTraffic[id]?.visits ?? 0,
-        uniqueUsers: hubStore.analytics.repoTraffic[id]?.uniqueHashes.length ?? 0,
-        installs: mergedRepoStats[id]?.installs ?? 0,
-        votes: mergedRepoStats[id]?.votes ?? 0,
-      },
-    }));
+    const ghStats = getGithubStats();
+    const builtIn = Object.entries(REPO_ALLOWLIST).map(([id, repo]) => {
+      const gh = ghStats[repo.toLowerCase()];
+      return {
+        id,
+        repo,
+        repoUrl: `https://github.com/${repo}`,
+        source: 'built-in' as const,
+        status: 'approved' as const,
+        stars: gh?.stars ?? null,
+        forks: gh?.forks ?? null,
+        stats: {
+          visits: hubStore.analytics.repoTraffic[id]?.visits ?? 0,
+          uniqueUsers: hubStore.analytics.repoTraffic[id]?.uniqueHashes.length ?? 0,
+          installs: mergedRepoStats[id]?.installs ?? 0,
+          votes: mergedRepoStats[id]?.votes ?? 0,
+        },
+      };
+    });
 
     const community = getEnrichedSubmissions()
       .filter((item) => statusFilter === 'all' || item.status === statusFilter)
       .map((item) => {
         const fwId = slugifyRepoId(item.repo);
+        const gh = ghStats[item.repo.toLowerCase()];
         return {
           ...item,
           fwId,
           source: 'community' as const,
+          stars: gh?.stars ?? item.stars ?? null,
+          forks: gh?.forks ?? null,
           stats: {
             visits: hubStore.analytics.repoTraffic[fwId]?.visits ?? 0,
             uniqueUsers: hubStore.analytics.repoTraffic[fwId]?.uniqueHashes.length ?? 0,
@@ -1635,6 +1751,8 @@ export async function createApp(options: CreateAppOptions = {}) {
           name: string;
           description: string;
           stars: number;
+          forks: number;
+          updatedAt: string;
           license: string | null;
           latestTag: string | null;
           hasMergedBin: boolean;
@@ -1642,7 +1760,9 @@ export async function createApp(options: CreateAppOptions = {}) {
         }
       | null = null;
 
-    if (input.fetchGithub && (!input.name || !input.tagline || !input.chips)) {
+    // Always query GitHub on create/update (unless explicitly disabled) so the
+    // live star/fork count is fetched instead of trusting caller-provided numbers.
+    if (input.fetchGithub) {
       try {
         const inspected = await inspectGitHubRepo(input.repo);
         if (inspected.ok) {
@@ -1675,6 +1795,13 @@ export async function createApp(options: CreateAppOptions = {}) {
     );
 
     const today = new Date().toISOString().slice(0, 10);
+    if (ghData) {
+      applyGithubRepoStats(canonicalSlug, {
+        stars: ghData.stars,
+        forks: ghData.forks ?? 0,
+        updatedAt: ghData.updatedAt ? ghData.updatedAt.slice(0, 10) : today,
+      });
+    }
     if (existing) {
       existing.name = repoName;
       existing.tagline = finalTagline;
@@ -1684,7 +1811,8 @@ export async function createApp(options: CreateAppOptions = {}) {
       existing.defaultBaud = input.defaultBaud;
       existing.hasReleaseBin = input.hasReleaseBin ?? ghData?.hasMergedBin ?? existing.hasReleaseBin;
       existing.latestTag = input.latestTag ?? ghData?.latestTag ?? existing.latestTag;
-      existing.stars = input.stars ?? ghData?.stars ?? existing.stars;
+      existing.stars = ghData?.stars ?? input.stars ?? existing.stars;
+      existing.forks = ghData?.forks ?? existing.forks;
       existing.license = input.license ?? ghData?.license ?? existing.license;
       if (input.notes) existing.notes = input.notes;
       existing.status = input.status;
@@ -1712,7 +1840,8 @@ export async function createApp(options: CreateAppOptions = {}) {
       defaultBaud: input.defaultBaud,
       hasReleaseBin: input.hasReleaseBin ?? ghData?.hasMergedBin ?? false,
       latestTag: input.latestTag ?? ghData?.latestTag ?? undefined,
-      stars: input.stars ?? ghData?.stars ?? undefined,
+      stars: ghData?.stars ?? input.stars ?? undefined,
+      forks: ghData?.forks ?? undefined,
       license: input.license ?? ghData?.license ?? undefined,
       submitterHandle: input.submitterHandle,
       notes: input.notes,
@@ -2145,7 +2274,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     );
   });
 
-  app.post('/api/hub/requests/:id/approve', requireApiKey, (req, res) => {
+  app.post('/api/hub/requests/:id/approve', requireApiKey, async (req, res) => {
     const sub = hubStore.submissions.find((item) => item.id === req.params.id);
     if (!sub) {
       res.status(404).json({error: 'Submission not found'});
@@ -2153,6 +2282,8 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
     sub.status = 'approved';
     sub.approvedAt = new Date().toISOString().slice(0, 10);
+    const stats = await fetchGithubRepoStats(sub.repo);
+    if (stats) applyGithubRepoStats(sub.repo, stats);
     persistStore(hubStore);
     res.json(
       sanitizeSubmissionForPublic(
@@ -2809,7 +2940,8 @@ export async function createApp(options: CreateAppOptions = {}) {
         }),
       );
 
-      const serveSsr = (req: Request, res: Response) => {
+      const serveSsr = async (req: Request, res: Response) => {
+        await refreshRemoteGithubStats();
         const url = new URL(req.originalUrl, 'http://localhost');
         const result = renderPageHtml({
           pathname: url.pathname,
@@ -2831,11 +2963,12 @@ export async function createApp(options: CreateAppOptions = {}) {
       app.get('/', serveSsr);
       app.get('/index.html', serveSsr);
       app.get('/repo/:id', serveSsr);
-      app.get('*', (req, res) => {
+      app.get('*', async (req, res) => {
         if (req.path.startsWith('/api/')) {
           res.status(404).json({error: 'Not found'});
           return;
         }
+        await refreshRemoteGithubStats();
         const result = renderPageHtml({
           pathname: req.path,
           search: '',

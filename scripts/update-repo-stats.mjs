@@ -7,8 +7,8 @@
  * Action never conflicts with runtime hub-store sync commits made by the
  * deployed Cloud Run server.
  *
- * Runs daily from .github/workflows/update-repo-stats.yml and can be run
- * locally with:  GITHUB_TOKEN=... node scripts/update-repo-stats.mjs
+ * Runs every 3 hours from .github/workflows/update-repo-stats.yml and can be
+ * run locally with:  GITHUB_TOKEN=... node scripts/update-repo-stats.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';

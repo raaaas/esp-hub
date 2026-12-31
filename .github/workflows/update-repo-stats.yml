@@ -2,8 +2,8 @@ name: Refresh repo stats
 
 on:
   schedule:
-    # Every 24 hours (03:23 UTC)
-    - cron: '23 3 * * *'
+    # Every 3 hours (staggered off the hour to avoid scheduler congestion)
+    - cron: '17 */3 * * *'
   workflow_dispatch:
 
 permissions:
