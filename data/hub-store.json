@@ -7845,7 +7845,7 @@
         ]
       },
       "signalsweep": {
-        "visits": 77,
+        "visits": 78,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -7894,11 +7894,12 @@
           "81a33dbe8979ecd0315a9293",
           "841056c433f59ed25a98e454",
           "0dbfd3e26949a13a671ac189",
-          "4d8413ba050d2c00a97d18c2"
+          "4d8413ba050d2c00a97d18c2",
+          "308ebc93569db49547697348"
         ]
       },
       "aiocgate": {
-        "visits": 58,
+        "visits": 59,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -7938,7 +7939,8 @@
           "b5204d099f5802864e945246",
           "81a33dbe8979ecd0315a9293",
           "841056c433f59ed25a98e454",
-          "0dbfd3e26949a13a671ac189"
+          "0dbfd3e26949a13a671ac189",
+          "308ebc93569db49547697348"
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
@@ -8446,7 +8448,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 129,
+        "visits": 130,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8534,7 +8536,8 @@
           "0dbfd3e26949a13a671ac189",
           "cb4d7e57b17fafdde8ec0951",
           "8535c0fdf6faaed7b1985a06",
-          "4d8413ba050d2c00a97d18c2"
+          "4d8413ba050d2c00a97d18c2",
+          "308ebc93569db49547697348"
         ]
       },
       "gh-marcho78-offgrid-os": {
