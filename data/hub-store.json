@@ -8299,7 +8299,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 63,
+        "visits": 64,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8345,7 +8345,8 @@
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
           "82812f6ebcd119a885290cf2",
-          "308ebc93569db49547697348"
+          "308ebc93569db49547697348",
+          "166bedd3a43551059f1e6929"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
