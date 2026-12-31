@@ -7983,7 +7983,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 60,
+        "visits": 62,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8649,9 +8649,10 @@
         ]
       },
       "gh-aircoookie-wled": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
-          "308ebc93569db49547697348"
+          "308ebc93569db49547697348",
+          "166bedd3a43551059f1e6929"
         ]
       },
       "gh-1technophile-openmqttgateway": {
