@@ -8095,7 +8095,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 58,
+        "visits": 59,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8320,7 +8320,7 @@
         ]
       },
       "gh-dchristl-macless-haystack": {
-        "visits": 53,
+        "visits": 54,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8557,7 +8557,7 @@
         ]
       },
       "gh-espargos-esp-sdr": {
-        "visits": 67,
+        "visits": 68,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8761,6 +8761,18 @@
         ]
       },
       "gh-1technophile-openmqttgateway": {
+        "visits": 1,
+        "uniqueHashes": [
+          "95f0121ac54f45eefcdf812b"
+        ]
+      },
+      "gh-espressif-esp-claw": {
+        "visits": 1,
+        "uniqueHashes": [
+          "95f0121ac54f45eefcdf812b"
+        ]
+      },
+      "gh-bitmaker-hub-nerdminer-v2": {
         "visits": 1,
         "uniqueHashes": [
           "95f0121ac54f45eefcdf812b"
