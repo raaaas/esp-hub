@@ -1,12 +1,12 @@
 {
   "1technophile/openmqttgateway": {
     "stars": 4148,
-    "forks": 924,
+    "forks": 923,
     "updatedAt": "2026-12-30"
   },
   "78/xiaozhi-esp32": {
-    "stars": 35569,
-    "forks": 8777,
+    "stars": 35575,
+    "forks": 8781,
     "updatedAt": "2027-01-01"
   },
   "agamrossen/volanti": {
@@ -15,8 +15,8 @@
     "updatedAt": "2026-11-30"
   },
   "aircoookie/wled": {
-    "stars": 19405,
-    "forks": 4625,
+    "stars": 19406,
+    "forks": 4624,
     "updatedAt": "2026-12-31"
   },
   "b0z0dcl0wn/signalsweep": {
@@ -40,22 +40,22 @@
     "updatedAt": "2026-12-30"
   },
   "espargos/esp-sdr": {
-    "stars": 2302,
-    "forks": 359,
+    "stars": 2311,
+    "forks": 361,
     "updatedAt": "2026-12-28"
   },
   "justcallmekoko/esp32marauder": {
-    "stars": 13666,
-    "forks": 1672,
+    "stars": 13672,
+    "forks": 1674,
     "updatedAt": "2026-12-31"
   },
   "keven-crick/esp32-space-observatory": {
-    "stars": 797,
-    "forks": 140,
+    "stars": 816,
+    "forks": 141,
     "updatedAt": "2027-01-01"
   },
   "m-abozaid/esp32-c3-adblock": {
-    "stars": 4069,
+    "stars": 4070,
     "forks": 464,
     "updatedAt": "2026-12-11"
   },
@@ -65,28 +65,28 @@
     "updatedAt": "2027-01-01"
   },
   "meshtastic/firmware": {
-    "stars": 8826,
+    "stars": 8831,
     "forks": 3064,
     "updatedAt": "2027-01-01"
   },
   "openai/openai-live-esp32": {
-    "stars": 1373,
-    "forks": 174,
+    "stars": 1379,
+    "forks": 177,
     "updatedAt": "2026-12-31"
   },
   "pr3y/bruce": {
-    "stars": 7899,
-    "forks": 2785,
+    "stars": 7904,
+    "forks": 2788,
     "updatedAt": "2026-12-30"
   },
   "risinek/esp32-wifi-penetration-tool": {
-    "stars": 3244,
+    "stars": 3245,
     "forks": 489,
     "updatedAt": "2024-02-18"
   },
   "ruvnet/ruview": {
-    "stars": 111041,
-    "forks": 14280,
+    "stars": 111059,
+    "forks": 14277,
     "updatedAt": "2027-01-01"
   },
   "s1lviu/aiocgate": {
@@ -95,8 +95,8 @@
     "updatedAt": "2026-12-29"
   },
   "seemoo-lab/openhaystack": {
-    "stars": 15440,
-    "forks": 812,
+    "stars": 15467,
+    "forks": 814,
     "updatedAt": "2026-08-17"
   },
   "timbeh/esp32c3-openhaystack": {
@@ -110,12 +110,12 @@
     "updatedAt": "2027-01-01"
   },
   "espressif/esp-claw": {
-    "stars": 2515,
+    "stars": 2518,
     "forks": 551,
     "updatedAt": "2026-12-30"
   },
   "keven-crick/hardwire": {
-    "stars": 293,
+    "stars": 297,
     "forks": 32,
     "updatedAt": "2027-01-01"
   }
