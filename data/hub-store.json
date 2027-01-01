@@ -7762,7 +7762,7 @@
         ]
       },
       "bruce": {
-        "visits": 149,
+        "visits": 150,
         "uniqueHashes": [
           "597e81186d46cf504f4afb39",
           "2bd237801c65fdb521f0dc07",
@@ -7857,11 +7857,12 @@
           "4d8413ba050d2c00a97d18c2",
           "a9b994d960fa480c0392833f",
           "82812f6ebcd119a885290cf2",
-          "0c7093f71946bbd3830bf53b"
+          "0c7093f71946bbd3830bf53b",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "ruview": {
-        "visits": 93,
+        "visits": 94,
         "uniqueHashes": [
           "9bfabbd824bb76bfa430047f",
           "8644d0b243c3430bbabe547b",
@@ -7923,11 +7924,12 @@
           "66b35ed689bec75162be5c6c",
           "0c7093f71946bbd3830bf53b",
           "e97407d95fc7b610a7d7e031",
-          "f6e5534a32c7ae735999f6aa"
+          "f6e5534a32c7ae735999f6aa",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "marauder": {
-        "visits": 93,
+        "visits": 94,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "9e084cf9c5939833914fa6b3",
@@ -7985,7 +7987,8 @@
           "0dbfd3e26949a13a671ac189",
           "82812f6ebcd119a885290cf2",
           "0c7093f71946bbd3830bf53b",
-          "f6e5534a32c7ae735999f6aa"
+          "f6e5534a32c7ae735999f6aa",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "custom": {
@@ -8160,7 +8163,7 @@
         ]
       },
       "gh-risinek-esp32-wifi-penetration-tool": {
-        "visits": 60,
+        "visits": 61,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c2dce0e685bed105705e4974",
@@ -8203,11 +8206,12 @@
           "98bb4bfed690107ffd00a21c",
           "806032a1e115e3c8889e0309",
           "82812f6ebcd119a885290cf2",
-          "4d8413ba050d2c00a97d18c2"
+          "4d8413ba050d2c00a97d18c2",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "xiaozhi": {
-        "visits": 132,
+        "visits": 133,
         "uniqueHashes": [
           "a1458aa44706033eeb2c4371",
           "f49176c366040b51ff1af683",
@@ -8294,7 +8298,8 @@
           "0c7093f71946bbd3830bf53b",
           "4d8413ba050d2c00a97d18c2",
           "973b317e11d31f6288c632b6",
-          "f6e5534a32c7ae735999f6aa"
+          "f6e5534a32c7ae735999f6aa",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "gh-openai-openai-live-esp32": {
@@ -8474,7 +8479,7 @@
         ]
       },
       "gh-m-abozaid-esp32-c3-adblock": {
-        "visits": 64,
+        "visits": 65,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8519,11 +8524,12 @@
           "841056c433f59ed25a98e454",
           "5ca028f8f939d2ab6f293451",
           "0dbfd3e26949a13a671ac189",
-          "82812f6ebcd119a885290cf2"
+          "82812f6ebcd119a885290cf2",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "gh-seemoo-lab-openhaystack": {
-        "visits": 79,
+        "visits": 80,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8574,7 +8580,8 @@
           "94343e84ddd056ce5ac6a7d5",
           "82812f6ebcd119a885290cf2",
           "f7057ca0f0ac2c9d4612254b",
-          "f6e5534a32c7ae735999f6aa"
+          "f6e5534a32c7ae735999f6aa",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "gh-agamrossen-volanti": {
@@ -8678,7 +8685,7 @@
         ]
       },
       "meshtastic": {
-        "visits": 134,
+        "visits": 135,
         "uniqueHashes": [
           "f49176c366040b51ff1af683",
           "c0aa59df1894eb28c7e99c2c",
@@ -8769,7 +8776,8 @@
           "4d8413ba050d2c00a97d18c2",
           "e6899eb235f06c4503fcd2d8",
           "5f169f7d6c884d1e8405319b",
-          "0c7093f71946bbd3830bf53b"
+          "0c7093f71946bbd3830bf53b",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "gh-marcho78-offgrid-os": {
@@ -8819,13 +8827,14 @@
         ]
       },
       "gh-aircoookie-wled": {
-        "visits": 5,
+        "visits": 6,
         "uniqueHashes": [
           "f7057ca0f0ac2c9d4612254b",
           "0c7093f71946bbd3830bf53b",
           "82812f6ebcd119a885290cf2",
           "95f0121ac54f45eefcdf812b",
-          "f6e5534a32c7ae735999f6aa"
+          "f6e5534a32c7ae735999f6aa",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "gh-keven-crick-hardwire": {
@@ -8835,21 +8844,24 @@
         ]
       },
       "gh-1technophile-openmqttgateway": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
-          "95f0121ac54f45eefcdf812b"
+          "95f0121ac54f45eefcdf812b",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "gh-espressif-esp-claw": {
-        "visits": 1,
+        "visits": 2,
         "uniqueHashes": [
-          "95f0121ac54f45eefcdf812b"
+          "95f0121ac54f45eefcdf812b",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       },
       "gh-bitmaker-hub-nerdminer-v2": {
-        "visits": 1,
+        "visits": 3,
         "uniqueHashes": [
-          "95f0121ac54f45eefcdf812b"
+          "95f0121ac54f45eefcdf812b",
+          "388d4ef0e09d76e354b8c4d8"
         ]
       }
     }
