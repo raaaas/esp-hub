@@ -8898,10 +8898,11 @@
         ]
       },
       "gh-1technophile-openmqttgateway": {
-        "visits": 2,
+        "visits": 3,
         "uniqueHashes": [
           "95f0121ac54f45eefcdf812b",
-          "388d4ef0e09d76e354b8c4d8"
+          "388d4ef0e09d76e354b8c4d8",
+          "aa603118de9166297e4bcfb4"
         ]
       },
       "gh-espressif-esp-claw": {
